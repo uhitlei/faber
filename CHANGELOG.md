@@ -16,6 +16,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   deny is unchanged, and recording G1/G6/G8 as `approved` still asks — the
   session stops only at the human gates. `FABER_BYPASS=off` restores the old
   behaviour. 36 new hook cases (82 in total).
+- **Owner passkey files are off-limits to agents.** Habblaud can now approve a
+  lone G1/G6/G8 `gate-set` from the office with the Owner's Touch ID passkey.
+  To keep an agent from enrolling its own key, H1 denies any command that
+  mentions `owner-passkey`/`owner:passkey`, `owner-passkeys.json` or
+  `owner-audit.log`, and H2 denies edits to those two files, in bypass mode
+  too. 6 new hook cases (88 in total).
 - **Engineering principles** in both READMEs: the harness-engineering ideas
   Faber applies (deterministic guardrails, orchestrator–workers, bounded
   retries, context engineering, evidence over claims, ratchet, hash-pinned

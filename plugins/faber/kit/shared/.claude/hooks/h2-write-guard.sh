@@ -8,6 +8,7 @@
 #       feature/TASK-XXX) tem workflow_unlock autorizado pelo Owner no
 #       state.yaml; senão ASK (confirmação manual por execução). Autorização
 #       só via faber/scripts/workflow-unlock.sh.
+# Deny: owner-passkeys.json / owner-audit.log (passkey do Owner no Habblaud).
 # Ask:  .claude/settings.json, .claude/hooks/* e faber/config/faber.env —
 #       os guarda-vidas da própria fábrica; edição só com confirmação do Owner.
 # Modo bypass (sessão em bypassPermissions + FABER_BYPASS=on): nenhum ask —
@@ -109,6 +110,12 @@ def workflow_unlock_autorizado(root):
 root = git_root()
 rel = os.path.relpath(path, root) if root else path
 base = os.path.basename(path)
+
+# 0. Passkey do Owner no Habblaud (aprova gates humanos com Touch ID): nunca
+#    editada pelo agente — uma chave a mais seria um aprovador a mais.
+if base in ("owner-passkeys.json", "owner-audit.log"):
+    deny(f"H2: '{base}' é a passkey do Owner no Habblaud (ou o registro das "
+         "aprovações) — só o Owner mexe, no terminal dele, com npm run owner:passkey (§19).")
 
 # 1. Arquivos de secrets — sempre por NOME, nunca editados pelo agente
 secrets = fc.lista(cfg, "FABER_SECRET_FILES") if fc else [".env", ".env.local"]

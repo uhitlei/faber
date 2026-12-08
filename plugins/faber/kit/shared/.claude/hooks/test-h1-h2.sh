@@ -96,6 +96,13 @@ caso "gate-set G1 pending (nao e aprovacao)"         pass h1 "$(jbash 'faber/scr
 caso "workflow-unlock -> ask (decisao do Owner)"     ask  h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-74 --by owner')"
 caso "workflow-unlock --revoke (restringe) livre"    pass h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-74 --by owner --revoke')"
 
+echo "== H1/H2 — passkey do Owner no Habblaud =="
+caso "npm run owner:passkey add -> deny"              deny h1 "$(jbash 'npm run owner:passkey add')"
+caso "tsx scripts/owner-passkey.ts remove 1 -> deny"  deny h1 "$(jbash 'npx tsx scripts/owner-passkey.ts remove 1')"
+caso "escrever owner-passkeys.json -> deny"           deny h1 "$(jbash 'echo {} > ~/.habblaud/owner-passkeys.json')"
+caso "apagar owner-audit.log -> deny"                 deny h1 "$(jbash 'rm ~/.habblaud/owner-audit.log')"
+caso "Edit em owner-passkeys.json -> deny"            deny h2 "$(jedit '/Users/x/.habblaud/owner-passkeys.json')"
+
 echo "== H2 =="
 caso "Edit em path protegido (prefixo src/generated/)" deny h2 "$(jedit 'src/generated/types.ts')"
 caso "Edit em path protegido (arquivo schema.prisma)"  deny h2 "$(jedit 'schema.prisma')"
@@ -135,6 +142,7 @@ caso "bypass: push para o trunk segue deny"           deny  h1 "$(jbash 'git pus
 caso "bypass: gh pr merge segue deny"                 deny  h1 "$(jbash 'gh pr merge 12 --squash')"
 caso "bypass: gate-set G1 approved SEGUE ask (humano)" ask  h1 "$(jbash 'faber/scripts/gate-set.sh TASK-74 G1 approved --by owner')"
 caso "bypass: gate-set G8 approved SEGUE ask (humano)" ask  h1 "$(jbash 'bash faber/scripts/gate-set.sh TASK-74 G8 approved --by owner')"
+caso "bypass: owner:passkey segue deny"              deny  h1 "$(jbash 'npm run owner:passkey add')"
 caso "bypass: workflow-unlock SEGUE ask (humano)"    ask   h1 "$(jbash 'bash faber/scripts/workflow-unlock.sh TASK-74 --by owner')"
 caso "bypass: gate-set G2 do CTO livre"               pass  h1 "$(jbash 'faber/scripts/gate-set.sh TASK-74 G2 approved --by cto')"
 caso "bypass: sed -i em workflow -> deny (não ask)"   deny  h1 "$(jbash 'sed -i s/a/b/ .github/workflows/ci.yml')"
