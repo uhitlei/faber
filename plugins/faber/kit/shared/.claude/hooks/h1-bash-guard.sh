@@ -4,9 +4,12 @@
 #   deny  push/merge/commit do git envolvendo o trunk ou a branch de produção ·
 #         gh pr merge · gh api com escrita em endpoints protegidos (merge de PR,
 #         refs do trunk/produção, workflows) · mutations GraphQL de merge.
+#         passkey do Owner no Habblaud (owner:passkey, owner-passkeys.json,
+#         owner-audit.log) — só o Owner cadastra, no terminal dele.
 #   ask   escrita via shell (sed -i, tee, mv, cp, rm, >) em paths protegidos do
 #         H2 · gate-set com G1/G6/G8 'approved' e workflow-unlock (a confirmação
-#         do diálogo É a decisão do Owner — fecha a forja por Bash direto).
+#         do diálogo É a decisão do Owner — fecha a forja por Bash direto; no
+#         Habblaud, o gate humano só se aprova com a passkey do Owner).
 # Regras CONFIGURÁVEIS (faber/config/faber.env):
 #   deny  qualquer comando contendo um token de FABER_REFS_DENY (ex.: ref
 #         de PROD) · regex de FABER_CMDS_DENY.
@@ -134,6 +137,16 @@ if re.search(r"\bgh\s+api\b", cmd):
                "H1: mutation GraphQL de merge (mergePullRequest/mergeBranch/"
                f"enablePullRequestAutoMerge) é proibida — merge é exclusivo de {OWNER_NOME} "
                "no GitHub (G8/§19).")
+
+# 10. Passkey do Owner no Habblaud: ela aprova os gates humanos pelo escritório
+#     (Touch ID). Cadastrar, remover ou mexer no arquivo das chaves é coisa do
+#     Owner no terminal dele (o cadastro exige TTY e um código da página) —
+#     nunca de um agente. Antes dos asks: deny vence. Vale em bypass.
+if re.search(r"\bowner[-:]passkey\b|\bowner-passkeys\.json\b|\bowner-audit\.log\b", cmd):
+    decide("deny",
+           "H1: a passkey do Owner no Habblaud (npm run owner:passkey, owner-passkeys.json, "
+           f"owner-audit.log) é só de {OWNER_NOME}, no terminal dele — agentes não cadastram, "
+           "removem nem mexem nesses arquivos (§19).")
 
 # 6. Tokens que exigem confirmação (ex.: ref de HML) — ask por execução (§19).
 #    Em bypass o Owner abriu mão da confirmação por execução: passa livre.
