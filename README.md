@@ -36,9 +36,9 @@ committed on the task's branch, so `/faber-resume TASK-42` rebuilds any
 session from scratch. Sessions are disposable; the repository is the memory.
 
 <div align="center">
-<img src="presentation/faber.gif" width="100%" alt="An animated tour of Faber: a task crossing the nine gates, the hooks denying a push to the trunk, and the card moving across the board while state.yaml updates">
+<img src="presentation/faber.en.gif" width="100%" alt="An animated tour of Faber: a task crossing the nine gates, the hooks denying a push to the trunk, and the card moving across the board while state.yaml updates">
 <br>
-<sub>The tour is a 12-slide HTML deck, in Portuguese. For the interactive version, open <a href="presentation/faber.html"><code>presentation/faber.html</code></a> from a clone, in any browser.</sub>
+<sub>The tour is a 12-slide HTML deck. For the interactive version, open <a href="presentation/faber.en.html"><code>presentation/faber.en.html</code></a> from a clone, in any browser. <a href="presentation/faber.html">Português</a>.</sub>
 </div>
 
 ## Install
@@ -268,7 +268,7 @@ dialects of the same data — so a Portuguese install still writes
 - [docs/configuration.md](docs/configuration.md) — every `faber.env` key, and the optional modules.
 - [docs/requirements-discovery.md](docs/requirements-discovery.md) — the business analyst and the readiness gate.
 - [plugins/faber/kit/lang/en/faber/ARCHITECTURE.md][arch-en] — the full architecture.
-- [presentation/faber.html](presentation/faber.html) — the animated tour above, as a 12-slide deck (Portuguese). Open it in a browser.
+- [presentation/faber.en.html](presentation/faber.en.html) — the animated tour above, as a 12-slide deck. Open it in a browser. In Portuguese: [presentation/faber.html](presentation/faber.html).
 
 ## Contributing
 
