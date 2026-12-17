@@ -42,7 +42,7 @@ and report what is missing — never skip technical validation).
    Post it with: `faber/scripts/board.sh comment-file <issue#> faber/tasks/TASK-XXX/validation-g6.md`
    (with `FABER_GH=off`, the file on disk is the source — point at the path in
    the chat).
-5. **Batch in the chat:** point at the issue comment (the single source) plus
+5. **Batch in the chat** (CLAUDE.md §4, *How to talk to the Owner*): point at the issue comment (the single source) plus
    the expected approval phrase: reply **"TASK-XXX validated"** (G6 approved —
    follow with `/faber-approve TASK-XXX G6`) or **reject with the reason**.
 6. **If rejected:** record the reason and regress:

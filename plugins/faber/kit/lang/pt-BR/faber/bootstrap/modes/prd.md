@@ -12,7 +12,7 @@ A importação direta de PRD legado continua nas etapas abaixo.
 
 ## Etapa 1 — Ler e mapear (com evidência)
 
-1. `inventario-prd` — liste os documentos de entrada e o tamanho de cada um.
+1. `prd-inventory` — liste os documentos de entrada e o tamanho de cada um.
 2. Leia o PRD/BRD por seção. Extraia para `faber/bootstrap/MAPA-PRD.md`:
    visão · personas · objetivos/métricas · escopo MVP e fora de escopo ·
    requisitos (RF/RNF com IDs; se não houver IDs, atribua `RF-NN` citando o

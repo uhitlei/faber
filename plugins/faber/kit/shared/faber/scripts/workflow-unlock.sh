@@ -2,7 +2,7 @@
 # =============================================================================
 # workflow-unlock.sh — autoriza (ou revoga) a edição de .github/workflows/* na
 # demanda, gravando `workflow_unlock` no state.yaml (zero LLM).
-# O H2 LIBERA a edição de workflow quando workflow_unlock.autorizado=true pelo
+# O H2 LIBERA a edição de workflow quando workflow_unlock.authorized=true pelo
 # owner (_schema.owner); senão pede confirmação manual (ask, §2/§19).
 #
 # Uso: workflow-unlock.sh <TASK-XXX> --by <owner> [--reason "..."] [--revoke]
@@ -41,7 +41,7 @@ STATE="$TASKS/$TASK/state.yaml"
 N="${TASK##TASK-}"
 
 python3 - "$TEMPLATE" "$STATE" "$POR" "$REASON" "$ACAO" <<'PY' || exit 1
-import sys, yaml
+import os, sys, yaml
 from datetime import datetime
 owner = (yaml.safe_load(open(sys.argv[1]))["_schema"].get("owner")) or "owner"
 state, por, motivo, acao = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
@@ -56,13 +56,15 @@ d["workflow_unlock"] = {
     "reason": (motivo or None),
 }
 d["updated_at"] = agora
-yaml.safe_dump(d, open(state, "w"), allow_unicode=True, sort_keys=False)
+with open(state + ".tmp", "w", encoding="utf-8") as f:
+    yaml.safe_dump(d, f, allow_unicode=True, sort_keys=False)
+os.replace(state + ".tmp", state)
 print(f"workflow_unlock: {'authorized' if acao=='autorizar' else 'REVOGADO'} por {por}")
 PY
 RC=$?; [ $RC -eq 0 ] || exit $RC
 
 git add "$STATE" && git commit -q -m "chore($TASK): workflow_unlock $ACAO por $POR" \
   || { echo "ERRO: commit falhou"; exit 2; }
-"$BOARD" comentar "$N" "🏭 **$TASK**: workflow_unlock **$ACAO** (por: $POR${REASON:+; motivo: $REASON})" \
+"$BOARD" comment "$N" "🏭 **$TASK**: workflow_unlock **$ACAO** (por: $POR${REASON:+; motivo: $REASON})" \
   || echo "AVISO: comentário não postado"
 echo "OK: workflow_unlock $ACAO registrado e commitado"

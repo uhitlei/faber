@@ -16,8 +16,8 @@
     <p class="aviso">Aguardando decisão do Owner (clarification).</p>
   {% elif d.destaque == 'blocked' %}
     <p class="aviso">Bloqueada: {{ d.motivo_bloqueio }}
-      {% if d.bloqueio and d.bloqueio.desde %}(desde {{ d.bloqueio.desde }}){% endif %}
-      {% if d.bloqueio and d.bloqueio.estado_origem %}· retorna para {{ d.bloqueio.estado_origem }}{% endif %}</p>
+      {% if d.bloqueio and d.bloqueio.since %}(desde {{ d.bloqueio.since }}){% endif %}
+      {% if d.bloqueio and d.bloqueio.previous_state %}· retorna para {{ d.bloqueio.previous_state }}{% endif %}</p>
   {% endif %}
 
   <dl class="ficha">
@@ -124,7 +124,7 @@
   {% endif %}
 
   <h2>Cópias desta demanda <span class="contagem">{{ d.total_copias }}</span></h2>
-  <p class="nota">A cópia autoritativa é a de maior <code>atualizada_em</code> (RN-13), varridas
+  <p class="nota">A cópia autoritativa é a de maior <code>updated_at</code> (RN-13), varridas
     todas as fontes. {% if d.estados_divergentes %}<strong>Cópias divergentes:
     {{ d.estados_divergentes|join(', ') }}.</strong>{% endif %}</p>
   <table class="copias">

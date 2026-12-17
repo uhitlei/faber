@@ -24,6 +24,8 @@
 | {{...}} | {{...}} | {{...}} |
 
 ## 4. Objetivos e métricas de sucesso
+**Hipótese:** acreditamos que {{capacidade}} vai {{resolver qual problema}} para {{persona}}; saberemos que acertamos quando {{resultado mensurável — ou "a definir"}}.
+
 | Objetivo | Métrica | Alvo | Prazo |
 |---|---|---|---|
 | {{...}} | {{...}} | {{... ou "a definir"}} | {{... ou "a definir"}} |
@@ -50,9 +52,9 @@
 | {{...}} | {{dependência \| risco \| premissa}} | {{...}} |
 
 ## 11. Roadmap de alto nível
-| Fase | Conteúdo | Marco |
-|---|---|---|
-| {{1}} | {{...}} | {{a definir}} |
+| Fase | Conteúdo | Depende de | Marco |
+|---|---|---|---|
+| {{1}} | {{...}} | {{fase(s) ou —}} | {{a definir}} |
 
 ## 12. Perguntas abertas
 | # | Pergunta | Quem decide |

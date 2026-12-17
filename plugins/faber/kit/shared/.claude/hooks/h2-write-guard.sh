@@ -8,7 +8,13 @@
 #       feature/TASK-XXX) tem workflow_unlock autorizado pelo Owner no
 #       state.yaml; senão ASK (confirmação manual por execução). Autorização
 #       só via faber/scripts/workflow-unlock.sh.
-# Deny: owner-passkeys.json / owner-audit.log (passkey do Owner no Habblaud).
+# Deny: faber/tasks/**/state.yaml (também em .claude/worktrees/*) quando a
+#       edição muda qualquer chave de topo fora de ui_impact, discovery, pr e
+#       related_to, deixa o YAML inválido ou cria o arquivo. Gates, estado,
+#       histórico e invocações só mudam pelos scripts. Vale em qualquer modo.
+# Aviso: config de lint existente (.eslintrc*, eslint.config.*, biome, ruff...) e
+#       hook do git existente (.husky/*, .pre-commit-config.yaml, lefthook*.yml);
+#       ask com lint-config em FABER_GUARDS_BLOCK (em bypass, deny).
 # Ask:  .claude/settings.json, .claude/hooks/* e faber/config/faber.env —
 #       os guarda-vidas da própria fábrica; edição só com confirmação do Owner.
 # Modo bypass (sessão em bypassPermissions + FABER_BYPASS=on): nenhum ask —
@@ -58,6 +64,8 @@ path = os.path.realpath(path)   # realpath: /var -> /private/var no macOS
 
 
 def decide(decision, reason):
+    if decision == "deny":
+        reason += " Não contorne por outro caminho: registre como pendência e siga."
     print(json.dumps({
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -111,12 +119,6 @@ root = git_root()
 rel = os.path.relpath(path, root) if root else path
 base = os.path.basename(path)
 
-# 0. Passkey do Owner no Habblaud (aprova gates humanos com Touch ID): nunca
-#    editada pelo agente — uma chave a mais seria um aprovador a mais.
-if base in ("owner-passkeys.json", "owner-audit.log"):
-    deny(f"H2: '{base}' é a passkey do Owner no Habblaud (ou o registro das "
-         "aprovações) — só o Owner mexe, no terminal dele, com npm run owner:passkey (§19).")
-
 # 1. Arquivos de secrets — sempre por NOME, nunca editados pelo agente
 secrets = fc.lista(cfg, "FABER_SECRET_FILES") if fc else [".env", ".env.local"]
 if base in secrets:
@@ -134,6 +136,56 @@ for p in (fc.lista(cfg, "FABER_PROTECTED_PATHS") if fc else []):
     elif rel == p or path.endswith("/" + p):
         deny(f"H2: '{rel}' é protegido — nunca editar (gerado/intocável; §13-H2).")
 
+# 2b. state.yaml da demanda: compara o conteúdo resultante com o atual (o que
+#     os leitores veem via yaml.safe_load). Fora das chaves abaixo, só script.
+#     Sem diferenciar maiúsculas: no macOS, STATE.YAML é o mesmo arquivo.
+STATE_EDITAVEIS = ("ui_impact", "discovery", "pr", "related_to")
+if base.lower() == "state.yaml" and "/faber/tasks/" in path.lower():
+    SCRIPTS = ("Use os scripts: faber/scripts/gate-set.sh (gates), "
+               "faber/scripts/transition.sh (state, history, blocking), "
+               "faber/scripts/lane.sh (lane, lane_size) e "
+               "faber/scripts/workflow-unlock.sh (workflow_unlock).")
+    if not os.path.isfile(path):
+        deny("H2: state.yaml novo só nasce pelo faber/scripts/new-task.sh — "
+             "não crie a demanda à mão.")
+    try:
+        import yaml
+        with open(path, encoding="utf-8") as fh:
+            atual = fh.read()
+    except Exception as e:
+        deny(f"H2: não consegui ler o state.yaml para conferir a edição "
+             f"({e.__class__.__name__}) — edição direta negada. " + SCRIPTS)
+
+    def mapa(texto):
+        try:
+            d = yaml.safe_load(texto)
+        except Exception:
+            return None
+        return d if isinstance(d, dict) else None
+
+    if data["tool_name"] == "Write":
+        novo = ti.get("content") or ""
+    else:
+        novo = atual
+        for e in (ti.get("edits") or [ti]):
+            velho = e.get("old_string") or ""
+            if velho not in novo:
+                novo = None      # a ferramenta falha sozinha, nada muda
+                break
+            novo = novo.replace(velho, e.get("new_string") or "",
+                                -1 if e.get("replace_all") else 1)
+    if novo is not None:
+        antes, depois = mapa(atual) or {}, mapa(novo)
+        if depois is None:
+            deny("H2: a edição deixaria o state.yaml com YAML inválido — negada. " + SCRIPTS)
+        falta = object()
+        mudou = sorted(str(k) for k in set(antes) | set(depois)
+                       if k not in STATE_EDITAVEIS
+                       and antes.get(k, falta) != depois.get(k, falta))
+        if mudou:
+            deny(f"H2: edição direta do state.yaml mudaria {', '.join(mudou)} — à mão "
+                 f"só mudam {', '.join(STATE_EDITAVEIS)}. " + SCRIPTS)
+
 # 3. Workflows do CI — auto-unlock via state.yaml, senão ask
 if rel.startswith(".github/workflows/") or "/.github/workflows/" in path:
     if workflow_unlock_autorizado(root):
@@ -147,6 +199,19 @@ if rel.startswith(".github/workflows/") or "/.github/workflows/" in path:
     ask(f"H2: editar .github/workflows/ exige confirmação de {OWNER_NOME}, por execução "
         "(§2/§19). Autorize de vez na demanda com "
         f"'faber/scripts/workflow-unlock.sh TASK-XXX --by {OWNER}' (auto-unlock).")
+
+# 3b. Config de lint ou hook do git existente (FABER_GUARDS_BLOCK: lint-config): aviso;
+#     na lista, ask (em bypass, deny). Criar uma config nova é livre.
+AVISO = None
+GANCHO_GIT = re.compile(r"(^|/)(\.husky/|\.pre-commit-config\.ya?ml$|\.?lefthook[^/]*\.ya?ml$)", re.I)
+if fc and os.path.isfile(path) and (fc.LINT_CFG.match(base) or GANCHO_GIT.search(rel)):
+    msg = (f"H2: '{rel}' configura o lint: corrija o código, não a regra; mudar a regra "
+           "só se a spec pedir (diga no handoff).") if fc.LINT_CFG.match(base) else (
+           f"H2: '{rel}' configura os hooks do git (lint e testes antes do commit): corrija o "
+           "código, não o hook; mudar o hook só se a spec pedir (diga no handoff).")
+    if fc.bloqueia(cfg, "lint-config"):
+        deny(msg) if BYPASS else ask(msg)
+    AVISO = ("lint-config", msg)
 
 # 4. Guarda-vidas da própria fábrica
 if rel == ".claude/settings.json" or rel.startswith(".claude/hooks/") \
@@ -188,5 +253,7 @@ if m and root:
         deny(f"H2: timestamp {ts} já existe no histórico de migrations — use um "
              "timestamp novo (§13-H2).")
 
+if AVISO:
+    fc.avisa(cwd, *AVISO)
 sys.exit(0)
 PYEOF

@@ -26,14 +26,14 @@
 1. **Visão** — uma frase: para quem, o quê, por quê.
 2. **Problema e oportunidade** — dores observadas (cite o brainstorm), contexto, o custo de não fazer.
 3. **Público e personas** — quem usa, em que contexto, com que frequência.
-4. **Objetivos e métricas de sucesso** — tabela objetivo × métrica × alvo × prazo.
+4. **Objetivos e métricas de sucesso** — hipótese verificável (acreditamos que X resolve Y para Z; saberemos quando M) + tabela objetivo × métrica × alvo × prazo.
 5. **Escopo do MVP** — o que entra na primeira entrega (lista numerada).
 6. **Fora de escopo** — o que explicitamente NÃO entra agora (e por quê).
 7. **Requisitos funcionais** — `RF-NN`, um por linha, cada um com critério de aceitação testável.
 8. **Requisitos não-funcionais** — `RNF-NN`: desempenho, segurança/privacidade, acessibilidade, disponibilidade, compliance.
 9. **Jornadas principais** — 2–5 fluxos de ponta a ponta em passos numerados.
 10. **Dependências, riscos e premissas** — tabela com mitigação/dono.
-11. **Roadmap de alto nível** — fases/marcos (sem datas inventadas: "a definir" se não houver).
+11. **Roadmap de alto nível** — fases/marcos, cada fase com a(s) fase(s) de que depende (sem datas inventadas: "a definir" se não houver).
 12. **Perguntas abertas** — tudo que o brainstorm não responde; cada uma com quem decide.
 13. **Rastreabilidade** — tabela `RF/RNF × trecho do brainstorm` (citação curta).
 
@@ -55,5 +55,6 @@
 - [ ] Toda seção presente (ou "não se aplica" justificado).
 - [ ] Todo RF/RNF com critério de aceitação e linha de rastreabilidade.
 - [ ] Nenhuma métrica/prazo/custo inventado — ausência declarada.
+- [ ] Hipótese com resultado mensurável e toda fase com dependência declarada (`—` se nenhuma).
 - [ ] Perguntas abertas listadas e endereçadas a quem decide.
 - [ ] Idioma: o de `FABER_LANG`.

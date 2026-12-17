@@ -19,9 +19,9 @@ Executa o G7 e abre a PR (§12/§18-G7). Pré-condição: G6 aprovado por
    Conflitos: resolva respeitando o escopo da demanda; conflito que exige
    decisão de produto → `clarification` com o Owner.
 3. **Sanidade pós-merge** (evidência real):
-   `faber/scripts/evidence.sh TASK-XXX lint-pos-merge -- @@FABER_CMD_LINT@@`
-   `faber/scripts/evidence.sh TASK-XXX build-pos-merge -- @@FABER_CMD_BUILD@@`
-   `faber/scripts/evidence.sh TASK-XXX test-pos-merge -- @@FABER_CMD_TEST@@`
+   `faber/scripts/evidence.sh TASK-XXX lint-post-merge -- @@FABER_CMD_LINT@@`
+   `faber/scripts/evidence.sh TASK-XXX build-post-merge -- @@FABER_CMD_BUILD@@`
+   `faber/scripts/evidence.sh TASK-XXX test-post-merge -- @@FABER_CMD_TEST@@`
    Vermelho → corrija antes de prosseguir (ou regrida com motivo).
 4. **Registre o G7:**
    `faber/scripts/gate-set.sh TASK-XXX G7 approved --by cto --evidence "evidence/NN-merge-trunk.log"`
@@ -37,7 +37,7 @@ Executa o G7 e abre a PR (§12/§18-G7). Pré-condição: G6 aprovado por
    (com `FABER_GH=off`: registre a descrição em `faber/tasks/TASK-XXX/pr.md`
    e use `--pr pr.md` na transição.)
 8. **Transicione:** `faber/scripts/transition.sh TASK-XXX pr-open --pr "<url da PR>"`
-9. **Reporte ao Owner:** link da PR + resumo de 3 linhas + lembrete de que o
+9. **Reporte ao Owner** (CLAUDE.md §4, *Como falar com o Owner*): link da PR em 1 linha + lembrete de que o
    merge (G8) é dele; após o merge, siga o pós-G8 do `/faber-approve` (G9 → done).
 
 Este comando **sempre para** no passo 9 — o G8 é humano, em qualquer modo de

@@ -133,11 +133,14 @@ bash "$INSTALADOR" /caminho/do/seu/repo --yes \
   --gh on --specs-dir specs --dashboard off
 ```
 
-Extras úteis: `--mode <modo>` · `--profile node-web|node-supabase|python|generico`
+Módulos opcionais: `--sonar on` copia o gate do SonarQube e a skill dele,
+`--dashboard on` o dashboard local. Os dois vêm `off`.
+
+Extras úteis: `--mode <modo>` · `--profile node-web|node-supabase|python|generic`
 · `--prd-guide meu-guia.md` (o seu próprio guia de PRD/BRD) · `--labels` (cria as
-labels `faber` e `estado:*` no GitHub) · `--force` (sobrescreve os arquivos do
-próprio kit; **nunca** toca em `faber/config/faber.env`, `faber/tasks/` nem nas
-suas specs).
+labels `faber` e `state:*` no GitHub) · `--force` (sobrescreve os arquivos do
+próprio kit; **nunca** toca em `faber/config/faber.env` (salvo `FABER_LANG` com
+`--lang` explícito diferente), `faber/tasks/` nem nas suas specs).
 
 O que aterrissa no seu repositório está listado no
 [README.pt-BR.md](README.pt-BR.md#o-que-é-instalado).
@@ -146,22 +149,23 @@ O que aterrissa no seu repositório está listado no
 
 ```bash
 cd /caminho/do/seu/repo
-bash .claude/hooks/test-h1-h2.sh           # 46 casos: o que os hooks negam, confirmam e liberam
-bash faber/scripts/test-gate-check.sh      # 43 casos: transições liberadas e bloqueadas
-bash faber/scripts/test-sonar-gate.sh      # 20 casos (módulo Sonar, com curl stubado)
-python3 faber/scripts/test-monitor.py      # 40 casos (monitor de estado)
+bash .claude/hooks/test-h1-h2.sh           # 783 casos: o que os hooks negam, confirmam e liberam
+bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5, H6 e H8
+bash faber/scripts/test-gate-check.sh      # 102 casos: transições liberadas e bloqueadas
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-As cinco precisam ficar verdes. Elas criam sandboxes descartáveis e não tocam
+As quatro precisam ficar verdes (com `--sonar on`, também o
+`faber/scripts/test-sonar-gate.sh`). Elas criam sandboxes descartáveis e não tocam
 no seu repositório. Se alguma falhar, a fábrica não está pronta — leia a saída,
 não siga em frente.
 
 Depois prove que o guarda-vidas dispara **no seu** repositório:
 
 ```bash
-echo "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push origin $(git symbolic-ref --short HEAD)\"},\"cwd\":\"$PWD\"}" \
-  | bash .claude/hooks/h1-bash-guard.sh
+( . faber/config/faber.env
+  echo "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push origin $FABER_TRUNK\"},\"cwd\":\"$PWD\"}" \
+    | bash .claude/hooks/h1-bash-guard.sh )
 ```
 
 Tem que responder `"permissionDecision": "deny"`.
@@ -186,7 +190,8 @@ Tem que responder `"permissionDecision": "deny"`.
 
 ou rode o instalador de novo: arquivos iguais são pulados, diferentes são
 mantidos e listados. `--force` sobrescreve os arquivos do kit mas preserva a
-sua configuração, as suas demandas e as suas specs.
+sua configuração (salvo `FABER_LANG` com `--lang` explícito diferente), as suas
+demandas e as suas specs.
 
 ## Desinstalar
 

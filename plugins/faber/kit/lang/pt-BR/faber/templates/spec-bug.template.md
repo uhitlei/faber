@@ -42,9 +42,11 @@
 ## 5. Teste de regressão
 
 <!-- Obrigatório (§14): teste que FALHA antes do fix e PASSA depois.
-     Indicar o arquivo de teste e as duas execuções como evidência. -->
+     Indicar o arquivo de teste e as duas execuções como evidência. A que
+     falha é gravada com o slug `repro` (o G3 não a conta):
+     faber/scripts/evidence.sh TASK-XXX repro -- <comando do teste> -->
 - Teste: {{caminho do teste unitário | caminho do teste E2E}}
-- Evidência "falha antes": {{evidence/NN-teste-antes.log}}
+- Evidência "falha antes": {{evidence/NN-repro.log}}
 - Evidência "passa depois": {{evidence/NN-teste-depois.log}}
 
 ## 6. Riscos e impacto colateral

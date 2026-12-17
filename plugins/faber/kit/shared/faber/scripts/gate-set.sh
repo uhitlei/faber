@@ -3,9 +3,10 @@
 # gate-set.sh — registra o resultado de um gate no state.yaml (zero LLM).
 # ARQUITETURA §18. A validade fina (aprovador por gate, evidência de G3/G5)
 # é imposta pelo gate-check.sh na transição; aqui vai a defesa de primeira
-# linha: gates humanos (G1/G6/G8) só aceitam --by <owner> (_schema.owner).
+# linha: gates humanos (G1/G6/G8) só aceitam --by <owner> (_schema.owner) e
+# G3 approved só com o gate-check de developed liberado.
 #
-# Uso: gate-set.sh <TASK-XXX> <G1..G9> <aprovado|reprovado|nao-aplicavel|pendente>
+# Uso: gate-set.sh <TASK-XXX> <G1..G9> <pending|approved|rejected|not-applicable>
 #                  --by <aprovador> [--evidence <path|url>] [--note "..."]
 # Exit: 0 ok · 1 uso/validação · 2 falha git.
 # =============================================================================
@@ -23,7 +24,7 @@ TEMPLATE="$DIR/../templates/state.template.yaml"
 BOARD="$DIR/board.sh"
 TASKS="$DIR/../tasks"
 
-uso() { echo "uso: gate-set.sh <TASK-XXX> <G1..G9> <status> --by <aprovador> [--evidence x] [--note \"...\"]"; exit 1; }
+uso() { echo "uso: gate-set.sh <TASK-XXX> <G1..G9> <pending|approved|rejected|not-applicable> --by <aprovador> [--evidence x] [--note \"...\"]"; exit 1; }
 [ $# -ge 3 ] || uso
 TASK="$1"; GATE="$2"; STATUS="$3"; shift 3
 POR=""; EVIDENCIA=""; OBS=""
@@ -36,13 +37,19 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$POR" ] || { echo "ERRO: --by <aprovador> é obrigatório"; exit 1; }
+# G3 é o juiz objetivo: approved só com o gate-check de developed liberado.
+if [ "$GATE" = G3 ] && [ "$STATUS" = approved ]; then
+  GC_OUT=$("$DIR/gate-check.sh" "$TASK" developed 2>&1) || {
+    printf '%s\n' "$GC_OUT" | grep '^BLOQUEIO'
+    echo "ERRO: G3 só é aprovado com faber/scripts/gate-check.sh $TASK developed liberado"; exit 1; }
+fi
 
 STATE="$TASKS/$TASK/state.yaml"
 [ -f "$STATE" ] || { echo "ERRO: $STATE não existe"; exit 1; }
 N="${TASK##TASK-}"
 
 python3 - "$TEMPLATE" "$STATE" "$GATE" "$STATUS" "$POR" "$EVIDENCIA" "$OBS" "$DIR" <<'PY' || exit 1
-import sys, yaml
+import os, sys, yaml
 from datetime import datetime
 schema = yaml.safe_load(open(sys.argv[1]))["_schema"]
 owner = schema.get("owner") or "owner"
@@ -71,17 +78,19 @@ if gate == "G1":
                 print(f"ERRO: discovery: {exc}"); sys.exit(1)
         else:
             g.pop("requirements_hash", None)
-g.update(status=status, aprovador=(por if status != "pending" else None),
-         em=datetime.now().astimezone().isoformat(timespec="seconds"),
-         evidencia=(sys.argv[6] or g.get("evidence")), obs=(sys.argv[7] or g.get("note")))
+g.update(status=status, approver=(por if status != "pending" else None),
+         at=datetime.now().astimezone().isoformat(timespec="seconds"),
+         evidence=(sys.argv[6] or g.get("evidence")), note=(sys.argv[7] or g.get("note")))
 d["updated_at"] = g["at"]
-yaml.safe_dump(d, open(sys.argv[2], "w"), allow_unicode=True, sort_keys=False)
+with open(sys.argv[2] + ".tmp", "w", encoding="utf-8") as f:
+    yaml.safe_dump(d, f, allow_unicode=True, sort_keys=False)
+os.replace(sys.argv[2] + ".tmp", sys.argv[2])
 print(f"{gate} ({g['name']}): {status} por {por}")
 PY
 RC=$?; [ $RC -eq 0 ] || exit $RC
 
 git add "$STATE" && git commit -q -m "chore($TASK): $GATE $STATUS por $POR" \
   || { echo "ERRO: commit falhou"; exit 2; }
-"$BOARD" comentar "$N" "🏭 **$TASK**: gate **$GATE** → \`$STATUS\` (por: $POR${EVIDENCIA:+; evidência: $EVIDENCIA})" \
+"$BOARD" comment "$N" "🏭 **$TASK**: gate **$GATE** → \`$STATUS\` (por: $POR${EVIDENCIA:+; evidência: $EVIDENCIA})" \
   || echo "AVISO: comentário não postado"
 echo "OK: $GATE=$STATUS registrado e commitado"

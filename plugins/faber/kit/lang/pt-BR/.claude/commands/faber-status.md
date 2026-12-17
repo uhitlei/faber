@@ -8,8 +8,6 @@ argument-hint: "[TASK-XXX]"
 Argumento (opcional): **$ARGUMENTS**
 
 Tudo é lido **agora, do disco e do `gh`** — o que não está lá não aconteceu.
-Atalho sem LLM: `python3 faber/scripts/monitor.py --once` (snapshot) ou sem
-`--once` (monitor vivo no terminal).
 
 **Sem argumento (visão geral):**
 1. Liste `faber/tasks/TASK-*/state.yaml`; para cada uma: demanda,
@@ -31,4 +29,5 @@ Atalho sem LLM: `python3 faber/scripts/monitor.py --once` (snapshot) ou sem
 5. Divergência entre as projeções (state × board × issue)? Aponte e sugira
    reconciliar via `board.sh` — `state.yaml` é a fonte de verdade (§6.1).
 
-Formato: tabela curta + no máximo 5 linhas de prosa com a próxima ação.
+Formato: tabela curta + no máximo 5 linhas de prosa com a próxima ação; handoff
+e log entram por path, nunca colados (CLAUDE.md §4).

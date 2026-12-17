@@ -11,7 +11,7 @@ Esta pasta é o **canal entre o instalador (`install.sh`, sem LLM) e o CTO
 | `BACKLOG.md` | `/faber-init` | demandas candidatas (título · tipo · prioridade · origem) |
 | `evidence/` | `/faber-init` via `evidence.sh faber/bootstrap …` | comandos executados durante o bootstrap |
 
-## Os cinco modos
+## Os seis modos
 
 | Modo | Sinal detectado | O que o CTO gera |
 |---|---|---|
@@ -19,6 +19,7 @@ Esta pasta é o **canal entre o instalador (`install.sh`, sem LLM) e o CTO
 | `spec-kit` | `.specify/`, `memory/constitution.md`, `specs/NNN-*/spec.md` | constituição → regras; cada feature spec-kit → SPEC RFC; plan.md → arquitetura; tasks.md → backlog |
 | `prd` | `PRD*.md` / `BRD*.md` (raiz ou `docs/`) | arquitetura `[PROPOSTA]`, specs de feature derivadas dos RF/RNF, backlog priorizado |
 | `brainstorm` | `*brainstorm*.md` / `ideias.md` / `braindump.md` | PRD + BRD seguindo `faber/templates/prd-brd-guide.md` → **parada para aprovação** → continua como `prd` |
+| `discovery` | escolhido explicitamente (`--mode discovery`) | o BA extrai evidências e requisitos de transcrições e notas, produz o BRD/PRD e resolve as lacunas |
 | `empty` | nada acima | pergunta ao Owner qual insumo trazer (ou uma descrição) e cai num dos modos acima |
 
 Precedência quando há mais de um sinal: `existing-repo` > `spec-kit` > `prd` >

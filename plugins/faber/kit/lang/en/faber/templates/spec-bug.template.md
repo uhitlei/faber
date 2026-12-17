@@ -42,9 +42,11 @@
 ## 5. Regression test
 
 <!-- Mandatory (§14): a test that FAILS before the fix and PASSES after it.
-     Name the test file and both runs, as evidence. -->
+     Name the test file and both runs, as evidence. The failing run is
+     recorded under the slug `repro` (G3 does not count it):
+     faber/scripts/evidence.sh TASK-XXX repro -- <the test command> -->
 - Test: {{path to the unit test | path to the E2E test}}
-- Evidence "fails before": {{evidence/NN-test-before.log}}
+- Evidence "fails before": {{evidence/NN-repro.log}}
 - Evidence "passes after": {{evidence/NN-test-after.log}}
 
 ## 6. Risks and collateral impact

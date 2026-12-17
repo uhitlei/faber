@@ -24,9 +24,9 @@ Implementada com os mecanismos nativos do Claude Code:
 
 - **1 orquestrador (CTO)** = a sessão principal, governada pelo `CLAUDE.md`.
 - **9 subagentes especializados** (6 do fluxo padrão + 3 condicionais), contexto isolado, ferramentas e modelo por risco.
-- **10 Skills** de conhecimento operacional (evidências, specs, migrations, ambiente local, E2E, análise estática, design system, consolidação, discovery, readiness).
+- **9 Skills** de conhecimento operacional (evidências, specs, migrations, ambiente local, E2E, design system, consolidação, discovery, readiness) + sonar-gate (módulo opcional).
 - **12 comandos** de operação (`/faber-init`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
-- **7 hooks determinísticos** que impõem as regras invioláveis por código, parametrizados por `faber/config/faber.env`.
+- **8 hooks determinísticos** que impõem as regras invioláveis por código, parametrizados por `faber/config/faber.env`.
 - **GitHub Issues (+ board Projects v2 opcional)** como rastreamento visível; **arquivos versionados na branch da demanda** como fonte de verdade; **`@@FABER_SPECS_DIR@@/`** como destino canônico.
 
 Princípios: contexto mínimo por agente · evidência antes de conclusão ·
@@ -107,7 +107,7 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
      │ consenso ≥ critérios objetivos OU escala ao OWNER            │
      │ devsecops (Sonnet) → impacto pipeline/secrets/infra → tarefas│
      │ db-guardian (Opus, se banco) → pré-análise de modelo/RLS     │
-     │ impacto_ui declarado no state.yaml                           │
+     │ ui_impact declarado no state.yaml                            │
      └──────────────────────────────────────────────────────────────┘
                     ▼
    ══ GATE G1 · READY FOR DEVELOPMENT ══ (OWNER — DoR objetiva)
@@ -121,7 +121,7 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
      → parecer → tarefas → CTO = gate final do review (G4)
                     ▼
      ┌── VALIDAÇÕES PARALELAS ──────────────────────────────────────┐
-     │ qa → E2E (se impacto_ui) + ACs + regressão + evidências      │
+     │ qa → E2E (se ui_impact)  + ACs + regressão + evidências      │
      │ db-guardian (se banco) → migration, RLS, GRANT, rollback     │
      │ devsecops → análise estática (Skill sonar-gate) ou CI        │
      └──────────────────────────────────────────────────────────────┘
@@ -137,7 +137,7 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
                     ▼
    ══ GATE G8 · MERGE ══ (SEMPRE o OWNER, no GitHub)
                     ▼
-     doc-writer (Sonnet): consolida specs/ + CHANGELOG + diagramas
+     doc-writer (Sonnet), na docs/TASK-XXX-specs: consolida specs/ + CHANGELOG + diagramas
      → limpa rascunhos → GATE G9 · DONE → worktree.sh clean
 ```
 
@@ -151,7 +151,7 @@ Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue
 
 1. **`state.yaml`** — fonte de verdade máquina: estado, timestamps, gates com aprovador e evidência.
 2. **Issue** — espelho humano: label `state:<fino>` + comentários de gate.
-3. **Board Projects v2** (opcional) — campo Status com **9 colunas macro**: `Backlog · Especificação · Ready for Dev · Em Desenvolvimento · Review & Validação · Minha Avaliação · PR Aberta · Done · Bloqueada`.
+3. **Board Projects v2** (opcional) — campo Status com **9 colunas macro**: `Backlog · Specification · Ready for Dev · In Development · Review & Validation · My Review · PR Open · Done · Blocked`.
 
 ### 6.2 Estados finos e transições
 
@@ -159,18 +159,18 @@ Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue
 |---|---|---|---|---|---|
 | 1 | `intake` | Backlog | CTO | Solicitação recebida | Tipo classificado; ID emitido; issue + branch + pasta |
 | 2 | `clarification` | Backlog | CTO → Owner | Ambiguidade crítica | Respostas registradas na spec |
-| 3 | `specifying` | Especificação | PO (ou CTO/dev se técnica) | Fluxo selecionado | `spec.md` no nível do template; ACs claros; dúvidas zeradas ou escaladas |
-| 4 | `refinement` | Especificação | CTO + senior-developer (+ devsecops, db-guardian) | Spec pronta | `refinement.md` (A e B, divergências resolvidas/trade-offs); tarefas DevSecOps; `ui_impact` |
+| 3 | `specifying` | Specification | PO (ou CTO/dev se técnica) | Fluxo selecionado | `spec.md` no nível do template; ACs claros; dúvidas zeradas ou escaladas |
+| 4 | `refinement` | Specification | CTO + senior-developer (+ devsecops, db-guardian) | Spec pronta | `refinement.md` (A e B, divergências resolvidas/trade-offs); tarefas DevSecOps; `ui_impact` |
 | 5 | `ready-for-dev` | Ready for Dev | **Owner** (G1) | DoR 100% (§18) | Aprovação registrada (`/faber-approve`) |
-| 6 | `in-development` | Em Desenvolvimento | senior-developer | G1 aprovado | Escopo implementado; testes; lint+build+test verdes (logs) |
-| 7 | `developed` | Em Desenvolvimento | gate-check.sh | Evidências G3 | Push da branch |
-| 8 | `code-review` | Review & Validação | code-reviewer + CTO | `developed` + branch no remoto | Parecer sem bloqueio crítico |
-| 9 | `validation` | Review & Validação | qa ∥ db-guardian ∥ devsecops | G4 aprovado + `review.md` | E2E (se UI) + ACs + banco + análise estática verdes |
-| 10 | `my-review` | Minha Avaliação | **Owner** (G6) | G5 verde; ambiente pronto; roteiro na issue | "TASK-XXX validada" |
-| 11 | `ready-for-pr` | Minha Avaliação | CTO (G7) | G6 aprovado | Branch atualizada com o trunk; descrição de PR |
-| 12 | `pr-open` | PR Aberta | **Owner** (G8) | G7 + campo `pr` | Merge feito pelo Owner no GitHub |
-| 13 | `done` | Done | doc-writer (G9) | G1–G8 aprovados/n.a. | specs consolidadas; CHANGELOG; issue fechada; **branch apagada** (`worktree.sh clean`) |
-| 14 | `blocked` | Bloqueada | quem bloqueou | Motivo obrigatório | Retorna ao estado de origem |
+| 6 | `in-development` | In Development | senior-developer | G1 aprovado | Escopo implementado; testes; lint+build+test verdes (logs) |
+| 7 | `developed` | In Development | gate-check.sh | Evidências G3 | Push da branch |
+| 8 | `code-review` | Review & Validation | code-reviewer + CTO | `developed` + branch no remoto | Parecer sem bloqueio crítico |
+| 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops | G4 aprovado + `review.md` | E2E (se UI) + ACs + banco + análise estática verdes |
+| 10 | `my-review` | My Review | **Owner** (G6) | G5 verde; ambiente pronto; roteiro na issue | "TASK-XXX validada" |
+| 11 | `ready-for-pr` | My Review | CTO (G7) | G6 aprovado | Branch atualizada com o trunk; descrição de PR |
+| 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + campo `pr` | Merge feito pelo Owner no GitHub |
+| 13 | `done` | Done | doc-writer (G9) | G1–G8 aprovados/n.a. | specs consolidadas na `docs/TASK-XXX-specs` (PR de fechamento); CHANGELOG; issue fechada; **branch apagada** (`worktree.sh clean`) |
+| 14 | `blocked` | Blocked | quem bloqueou | Motivo obrigatório | Retorna ao estado de origem |
 | 15 | `cancelled` | — (issue fechada) | **Owner** | Decisão explícita (`--reason`) | Motivo registrado |
 
 **Regras gerais:** nenhuma transição sem `gate-check.sh`; regressão só com motivo; reabertura de `done` gera **nova demanda** vinculada (`related_to`); `blocked` guarda o estado de origem; toda transição = commit em `state.yaml` + comentário na issue + board.
@@ -251,7 +251,7 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 | `migration-safe` | dev, db-guardian | Template de migration, destrutividade, rollback reverso | `FABER_MIGRATIONS_DIR` |
 | `local-env` | dev, qa | Ambiente local descartável; valida alvo local antes de destruir | `FABER_LOCAL_ENV` |
 | `e2e-runner` | qa | Execução E2E com os padrões do projeto e evidência qualificável | `FABER_E2E` |
-| `sonar-gate` | devsecops, CTO | Análise estática por demanda (espelho) com veredito Critical∪High e catraca | `FABER_SONAR` |
+| `sonar-gate` | devsecops, CTO | Análise estática por demanda (espelho) com veredito Critical∪High e catraca | `FABER_SONAR` (opcional: install.sh --sonar on) |
 | `design-system-check` | designer, reviewer | Grep de cor hardcoded + checklist manual | `FABER_DESIGN_SYSTEM` |
 
 Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
@@ -277,15 +277,18 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 
 | # | Evento | Regra imposta |
 |---|---|---|
-| H1 | `PreToolUse` (Bash) | **Deny**: push/merge/commit envolvendo trunk/produção · `gh pr merge` · `gh api` de escrita em merge/refs protegidas/workflows · tokens de `FABER_REFS_DENY` · regex de `FABER_CMDS_DENY`. **Ask**: tokens de `FABER_REFS_CONFIRM` · regex de `FABER_CMDS_CONFIRM` · escrita via shell em paths do H2 · `gate-set` de G1/G6/G8 como `approved` e `workflow-unlock.sh` (a confirmação É a decisão do Owner) |
-| H2 | `PreToolUse` (Write/Edit) | **Deny**: `FABER_SECRET_FILES` · `FABER_PROTECTED_PATHS` · migration com timestamp já no histórico. **Allow/Ask**: `.github/workflows/*` (allow com `workflow_unlock` do Owner; senão ask). **Ask**: `.claude/settings.json`, `.claude/hooks/*`, `faber/config/faber.env` |
+| H1 | `PreToolUse` (Bash) | **Deny**: push/merge/commit envolvendo trunk/produção · `gh pr merge` · `gh api` de escrita em merge/refs protegidas/workflows · `push --all`/`--mirror` (ou refspec com `*`) · comando que cita o `state.yaml` sem ser leitor (`cat`, `grep`, `sed -n`, `yq` sem `-i`…), `git` ou `faber/scripts/*`, e redirecionamento para ele (em qualquer modo) · `find`/`xargs` que entrega o `state.yaml` a quem grava · `git checkout`/`git restore` que traz de volta um `state.yaml` de `faber/tasks` (trocar de branch passa) · tokens de `FABER_REFS_DENY` · regex de `FABER_CMDS_DENY`. **Ask**: `git reset --hard` e `git clean -f` · tokens de `FABER_REFS_CONFIRM` · regex de `FABER_CMDS_CONFIRM` · escrita via shell em paths do H2 · `gate-set` de G1/G6/G8 como `approved` e `workflow-unlock.sh` (a confirmação É a decisão do Owner). H1 julga o argv de cada comando, inclusive `$(...)`, crases, `bash -c`, `eval` e `git`/`gh` em qualquer posição; texto de `git commit -m` não é comando. **Aviso** (`no-verify`; deny com o slug em `FABER_GUARDS_BLOCK`): pular os hooks do git (`--no-verify`, `-n` no commit, `core.hooksPath`, `HUSKY=0`…, `chmod -x`/`rm`/`mv` em `.husky/` ou `.git/hooks/`) |
+| H2 | `PreToolUse` (Write/Edit) | **Deny**: `FABER_SECRET_FILES` · `FABER_PROTECTED_PATHS` · migration com timestamp já no histórico · `faber/tasks/*/state.yaml` que mude chave fora de `ui_impact`/`discovery`/`pr`/`related_to` (o resto só por `new-task.sh`, `transition.sh`, `gate-set.sh`, `workflow-unlock.sh`, `lane.sh`). **Allow/Ask**: `.github/workflows/*` (allow com `workflow_unlock` do Owner; senão ask). **Ask**: `.claude/settings.json`, `.claude/hooks/*`, `faber/config/faber.env`. **Aviso** (`lint-config`; ask/deny com o slug em `FABER_GUARDS_BLOCK`): editar config de lint ou hook do git (`.husky/*`, `.pre-commit-config.yaml`, `lefthook*.yml`) que já existe (criar é livre) |
 | H3 | `PostToolUse` (Write em migrations) | Valida placeholders e os termos de `FABER_MIGRATION_CHECKS`; avisa e anota pendência no log da demanda |
 | H4 | `PostToolUse` (git commit) | `tipo(escopo): descrição` + referência `TASK-XXX` na branch de demanda |
-| H5 | `SubagentStop` | Handoff no formato §17 com evidências existentes; registra a invocação (anti-loop) |
-| H6 | `SessionStart` | Contexto mínimo: demandas ativas, modo de interação, lembretes; ou aviso de bootstrap pendente |
+| H5 | `SubagentStop` | Handoff no formato §17 com evidências existentes; registra a invocação (anti-loop), com o `model` lido da transcrição e a `lane` do state |
+| H6 | `SessionStart` | Contexto mínimo: demandas ativas, modo de interação, lembretes; ou aviso de bootstrap pendente; autoteste de H1/H2 e da ligação deles no `.claude/settings.json` (só fala se falhar) |
 | H7 | `PreCompact` | Checkpoint: alerta artefatos de demanda não commitados |
+| H8 | `Stop` | Aviso de conversa cara: contexto da conversa principal acima de `FABER_CONTEXT_WARN_TOKENS` (padrão 150000; `0` desliga) sugere sessão nova + `/faber-resume`; repete a cada 50 mil a mais; nunca bloqueia |
 
-**Modo bypass** (`FABER_BYPASS=on`, padrão). Quando a sessão roda em `bypassPermissions`, ninguém está necessariamente na tela — e o `ask` de um hook abre um diálogo mesmo nesse modo, travando a sessão. Por isso H1/H2 leem o `permission_mode` e **não pedem confirmação**: tokens de `FABER_REFS_CONFIRM` e regex de `FABER_CMDS_CONFIRM` passam livres; escrita via shell em paths do H2, `.github/workflows/*` sem `workflow_unlock` e os guarda-vidas da fábrica viram **deny** (o CTO registra a pendência para o Owner no próximo gate e segue). Todos os deny continuam iguais. As únicas paradas que restam são humanas: `gate-set` de G1/G6/G8 como `approved` e `workflow-unlock.sh` continuam `ask`. H3/H4/H5 não mudam — eles devolvem o motivo ao agente sem travar a sessão. `FABER_BYPASS=off` faz os hooks ignorarem o modo da sessão.
+**Como o H1 julga.** Primeiro o argv de cada comando simples: `git`/`gh` valem em qualquer posição (atrás de `strace`, `flock`, `find -exec`…), e `bash -c`, `su -c`, `watch '…'`, `eval`, `$(...)` e o valor de uma atribuição são lidos de novo como comando. Depois vem o **piso**: as regras da v2.0.0 (mais `git reset --hard`/`git clean -f`) sobre o texto bruto continuam valendo, menos o que com certeza não é comando (mensagem `-m`/`--title`/`--body`/`--reason` de `git`/`gh`/`faber/scripts/*`, título do `new-task.sh` e texto do `board.sh comment`, corpo de heredoc que vira mensagem de `git`/`gh` ou arquivo que a linha não executa, leitor como `echo`/`grep` no topo da linha, comando que o argv já julgou como `git`/`gh`) — o H1 nunca é mais brando que a v2.0.0. Por isso `-c remote.origin.push=…`, `git config remote.*.push`, `push.default` e alias com `push` contam como push. Aspas `$'…'` valem decodificadas. Comando que não se separa (shell lendo de pipe) cai no texto bruto, onde também valem `--all`, `--mirror`, `+ref`, `:ref` e `*`. `checkout`/`switch` só mudam a branch do comando seguinte se o elo for `&&` (depois de `;` ou `||` valem a nova e a real); checkout com arquivo (`git checkout develop a.js`) não troca de branch e `checkout -` volta à anterior; diretório que não se resolve (`cd "$X"`, `git -C "$(pwd)"`) usa também a branch da sessão. Escrita via shell em path do H2 vale com o utilitário em qualquer posição (`flock … cp`, `find -exec rm`) e via `xargs`. No `state.yaml` vale uma lista de quem pode **ler**: comando que cita o arquivo passa só se for leitor (inclusive `[[`), `git` ou script da fábrica; qualquer outro é negado, e na linha que cita o arquivo (ou sob `faber/tasks/`, depois de `cd`) também é negado o comando que recebe argumento por variável, glob, `{a,b}` ou `xargs`. Falso positivo aceito: leia o `state.yaml` num comando separado de `npm test -- --grep "x*"`, de `python3` e de `cp` que copia o arquivo. Limite honesto: o H1 evita acidente e atalho, **não é sandbox** — comando montado em tempo de execução (base64, `printf` em pedaços, script gravado numa linha e rodado em outra, alias ou função) passa. Quem protege `main`/`develop` de verdade é a proteção de branch no GitHub.
+
+**Modo bypass** (`FABER_BYPASS=on`, padrão). Quando a sessão roda em `bypassPermissions`, ninguém está necessariamente na tela — e o `ask` de um hook abre um diálogo mesmo nesse modo, travando a sessão. Por isso H1/H2 leem o `permission_mode` e **não pedem confirmação**: tokens de `FABER_REFS_CONFIRM` e regex de `FABER_CMDS_CONFIRM` passam livres; escrita via shell em paths do H2, `git reset --hard`/`git clean -f`, `.github/workflows/*` sem `workflow_unlock` e os guarda-vidas da fábrica viram **deny** (o CTO registra a pendência para o Owner no próximo gate e segue). Todos os deny continuam iguais. As únicas paradas que restam são humanas: `gate-set` de G1/G6/G8 como `approved` e `workflow-unlock.sh` continuam `ask`. H3/H4/H5 não mudam — eles devolvem o motivo ao agente sem travar a sessão. `FABER_BYPASS=off` faz os hooks ignorarem o modo da sessão.
 
 ## 13-bis. Integrações
 
@@ -314,13 +317,15 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 | `spike` | Timebox no intake; **saída = mini-ADR**, sem implementação; pode gerar filhas | CTO, dev |
 | `design` | Designer lidera; dev só na implementação | designer, dev, reviewer |
 
+**Via rápida** (`lane: fast`; só o `faber/scripts/lane.sh` grava `lane` e `lane_size`). O CTO propõe com `lane.sh TASK-XXX fast <arquivos> --lines <N>` para `feature`, `bug` (com `repro` vermelho) ou `tech-debt` sem tela, rota, evento ou campo de API novo e sem dúvida de design. O script recusa sem gravar nada acima de `FABER_FAST_MAX_FILES` arquivos ou `FABER_FAST_MAX_LINES` linhas, em caminho de risco (`FABER_FAST_DENY_PATHS` mais a lista fixa: `.github/`, `.claude/`, `faber/`, specs globais, secrets, `FABER_PROTECTED_PATHS`, migrations, manifestos e travas de dependência), com arquivo novo que não é teste, com discovery ou com G1 já decidido. Aceita: `lane_size.planned` e G2 `not-applicable`. Fluxo: `spec.md` curta e `refinement.md` só com a análise A → `specifying → ready-for-dev` → G1 do Owner ("via rápida" + tamanho) → senior-developer em Sonnet (Opus após G3 falho ou review `blocked`) → G3 → review Opus de contexto limpo (G4) → G5 do CTO com evidência de script → G6 → G7 → G8. Em todo destino de `developed` a `pr-open` o `transition.sh` roda `lane.sh check` sobre o diff real (merge-base com o trunk) e grava `lane_size.actual`; estourou (tamanho, binário, submódulo, symlink, risco, arquivo novo não-teste, bug sem teste, erro de git) → **promovida**: `lane: full`, G1–G5 `pending`, volta a `refinement` e segue o fluxo completo, com G1 de novo. O CTO também promove com `lane.sh full --reason`. Promovida nunca volta a `fast`. Commit feito depois de `pr-open` não passa pelo `lane.sh check` (o G8 do Owner continua). `FABER_FAST_MAX_FILES=0` desliga a via. Saídas do `lane.sh`: 0 ok · 1 recusa ou bloqueio, nada gravado · 2 uso, YAML ou git · 3 promovida (de `ready-for-dev` a `pr-open`, já voltou a `refinement` sozinha).
+
 **ID da demanda = número da issue** (`TASK-<issue#>`); sem GitHub (`FABER_GH=off`), um contador local em `faber/tasks/.counter`.
 
 ## 15. Estrutura do harness — mecanismos anti-falha
 
 | Problema | Mecanismo |
 |---|---|
-| Loops entre agentes | Subagentes não se invocam + H5 conta invocações: **máx. 2 do mesmo subagente para a mesma tarefa sem mudança de input** → 3ª vira `blocked` + escalonamento; refinamento com ≤ 2 réplicas |
+| Loops entre agentes | Subagentes não se invocam + H5 conta invocações: **máx. 2 do mesmo subagente para a mesma tarefa sem mudança de input** → 3ª vira `blocked` + escalonamento; refinamento com ≤ 2 réplicas; 3ª volta da revisão sem aprovar = `review-rounds` (zera com novo G1) |
 | Aprovação circular | G1/G6/G8 só aceitam o aprovador `_schema.owner`; `gate-check.sh` rejeita autoaprovação; H1 pede confirmação humana no `gate-set` desses gates |
 | Perda de contexto | `state.yaml` + `spec.md` + `decisions.md` + handoffs em disco; `/faber-resume`; H7 |
 | Fora de escopo | Refinamento declara arquivos prováveis; diff × escopo conferido; reviewer confere diff × spec |
@@ -338,20 +343,20 @@ CLAUDE.md                      # Constituição do CTO (enxuta)
 .claude/
 ├── settings.json              # permissões + registro dos hooks
 ├── agents/                    # 9 subagentes
-├── skills/                    # 10 skills (<nome>/SKILL.md)
+├── skills/                    # 9 skills (+ sonar-gate opcional)
 ├── commands/                  # 12 comandos
-└── hooks/                     # H1–H7 + faber_config.py + test-h1-h2.sh
+└── hooks/                     # H1–H8 + faber_config.py + test-h1-h2.sh
 faber/
 ├── ARCHITECTURE.md            # este documento
 ├── config/faber.env           # configuração (fonte única, lida por scripts e hooks)
 ├── bootstrap/                 # CONTEXT.md, modes/*.md, PERGUNTAS.md, BACKLOG.md
 ├── templates/                 # state.template.yaml · spec-*.template.md · migration · handoff · PRD/BRD · specs-global/ · requirements/
-├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · board · workflow-unlock · local-env · sonar-* · design-system-check · monitor.py · as suítes de teste
-├── dashboard/                 # (opcional) Kanban web local + telemetria
+├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · as suítes de teste
+├── dashboard/                 # (opcional: --dashboard on) Kanban web local + telemetria
 └── tasks/
     └── TASK-052/              # viaja na feature branch
         ├── state.yaml · spec.md · refinement.md · decisions.md · tasks.md · review.md
-        ├── handoffs/          # NN-<de>-para-cto.md
+        ├── handoffs/          # NN-<de>-to-cto.md
         └── evidence/          # NN-*.log (≤ 2 MB/arquivo)
 @@FABER_SPECS_DIR@@/
 ├── README.md · global/00–08 · features/NN-nome/SPEC.md · assets/diagrams/
@@ -359,7 +364,7 @@ faber/
 
 ## 17. Contratos de handoff
 
-Todo subagente encerra escrevendo `handoffs/NN-<de>-para-cto.md` (H5 valida):
+Todo subagente encerra escrevendo `handoffs/NN-<de>-to-cto.md` (H5 valida):
 
 ```yaml
 task: TASK-052
@@ -381,22 +386,24 @@ suggested_next_action: "code-review"
 | Gate | Nome | Aprovador | Critério objetivo |
 |---|---|---|---|
 | G1 | Ready for Development (DoR) | **Owner** | Checklist DoR 100% |
-| G2 | Consenso técnico | CTO | Sem divergência crítica; riscos tratados; ACs atendíveis; trade-offs registrados — ou escalado |
-| G3 | Developed | gate-check | Lint + build + test verdes (logs em `evidence/`); commits no padrão; diff × escopo |
+| G2 | Consenso técnico | CTO | Sem divergência crítica; riscos tratados; ACs atendíveis; trade-offs registrados — ou escalado; `not-applicable` na via rápida (`lane.sh`) |
+| G3 | Developed | gate-check | Lint + build + test verdes (logs em `evidence/`); commits no padrão; diff × escopo; `gate-set.sh` só grava `approved` com `gate-check.sh TASK-XXX developed` liberado; via rápida: tamanho e caminhos reais (`lane.sh check`); também roda `faber/scripts/diff-scan.sh` (de novo em `ready-for-pr`) e confere se a evidência é da versão atual (`# tree:`); são avisos até o slug entrar em `FABER_GUARDS_BLOCK` |
 | G4 | Code Review | CTO | Parecer sem bloqueio crítico; correções fechadas |
 | G5 | Validação técnica | CTO | E2E verde **quando `ui_impact: true`** (5 condições no log) + ACs + banco (se aplicável) + análise estática sem Critical/High **novo** (Medium/Low registrados; exceção só documentada) |
 | G6 | Minha Avaliação | **Owner** | Ambiente validado pelo Owner ("TASK-XXX validada") |
 | G7 | Ready for PR | CTO | Gates anteriores OK; branch atualizada com o trunk; descrição consolidada |
 | G8 | Merge | **Owner** | Manual, no GitHub |
-| G9 | Done | CTO | specs consolidadas + CHANGELOG + issue fechada + branch apagada |
+| G9 | Done | CTO | specs consolidadas na PR de fechamento (`docs/TASK-XXX-specs`) + CHANGELOG + issue fechada + branch apagada |
 
 **DoR (G1):** spec no nível do template do tipo · ACs testáveis · cenários definidos · decisões de design (se aplicável) · refinamento com consenso ou trade-offs · riscos/dependências · tarefas DevSecOps · `ui_impact` declarado · zero dúvida crítica aberta.
+
+**G1 de `developed` a `pr-open`:** todo destino nesse trecho exige G1 aprovado, em qualquer via — o G1 zerado por promoção não se contorna por salto de estado.
 
 **DoD:** checklist pré-merge (`04-DEPLOYMENT §10`) + G1–G9 registrados em `state.yaml` com evidências.
 
 **E2E no G5:** um log do `evidence.sh` só prova execução com as **cinco** condições juntas: (i) `# comando:` casa `FABER_E2E_CMD_REGEX` e não é `--list`/`--dry-run`; (ii) `# exit code: 0`; (iii) sumário real do runner no corpo (`FABER_E2E_SUMMARY_REGEX`); (iv) sem `|` no comando; (v) sem sumário de falha (`FABER_E2E_FAIL_REGEX`). Nome de arquivo com "e2e" ou wrapper `bash script.sh` não são prova.
 
-**Análise estática no G5:** servidores sem análise multi-branch exigem um **projeto-espelho por demanda** (`<PROJECT_KEY>-TASK-XXX`, `sonar-task.sh`); o veredito (`sonar-gate.sh`) bloqueia pela união Critical ∪ High, trata o Quality Gate como informativo, aplica **catraca** (só issue nova frente ao baseline do trunk) e amarra o veredito ao commit avaliado. Espelho apagado no G9.
+**Análise estática no G5:** regras na Skill sonar-gate (módulo opcional); sem ela, CI da branch.
 
 ## 19. Regras de segurança e autonomia
 
@@ -416,12 +423,13 @@ Secrets: agentes nunca leem/registram valores; referem-se por **nome**, via vari
 
 ## 20. Estratégia de contexto e eficiência
 
-1. **Modelo por risco:** Opus = CTO, dev, reviewer, db-guardian; Sonnet = PO, QA, DevSecOps, designer, doc-writer; **zero LLM** = board, evidências, gate-check.
-2. **Contexto mínimo por invocação:** paths + trechos citados; `CLAUDE.md` enxuto apontando para specs (leitura por seção).
+1. **Modelo por risco:** Opus = CTO, dev, reviewer, db-guardian; Sonnet = PO, QA, DevSecOps, designer, doc-writer; **zero LLM** = board, evidências, gate-check. Na via rápida (§14) o senior-developer começa em Sonnet (`model` na chamada do Agent) e volta ao Opus após G3 falho ou review `blocked`; o H5 grava o `model` em `invocations`.
+2. **Contexto mínimo por invocação:** paths + trechos citados; `CLAUDE.md` enxuto apontando para specs (leitura por seção, por busca: Grep ou Read com `offset`/`limit`).
 3. **Progressive disclosure:** Skills só quando acionadas.
 4. **Persistência agressiva:** tudo a disco na hora; sessões descartáveis.
 5. **Paralelismo real:** especificação (PO ∥ QA ∥ designer) e validação (QA ∥ DB ∥ devsecops).
 6. **Batching de aprovações:** um único pedido por gate humano.
+7. **Conversa curta, disco completo:** `evidence.sh` imprime 1 linha no sucesso e, na falha, a linha + as últimas 20 linhas (o log continua completo no arquivo); `review-diff.sh` tira lockfiles e gerados do corpo do diff de revisão (o `--stat` lista todos); o CTO fala com o Owner em 1 linha + path + decisão (`CLAUDE.md` §4); o H8 avisa quando a conversa passa de `FABER_CONTEXT_WARN_TOKENS`.
 
 ## 21. Riscos e mitigações
 

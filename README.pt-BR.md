@@ -9,11 +9,11 @@
 
 **Uma fábrica de software governada por gates, para o Claude Code.**
 
-Nove subagentes especializados, doze comandos, dez skills e sete hooks
+Nove subagentes especializados, doze comandos, nove skills e oito hooks
 determinísticos que impõem as regras **por código, não por prompt**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/testes-206%20casos-black.svg)](#verificação--evidência-não-promessa)
+[![Tests](https://img.shields.io/badge/testes-1003%20casos-black.svg)](#verificação--evidência-não-promessa)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Instalar](#instalação) · [Como funciona](#como-funciona) · [Princípios](#princípios-de-engenharia) · [O que é instalado](#o-que-é-instalado) · [English](README.md)
@@ -85,6 +85,8 @@ fábrica meio instalada aprovaria gates contra a configuração de outra pessoa.
   (recomendado). Sem ele, um contador local assume.
 - Módulos opcionais, cada um ligado em `faber/config/faber.env`: SonarQube,
   Playwright/Cypress, subida de ambiente local, dashboard Kanban em Flask.
+  SonarQube e o dashboard só são copiados se pedidos
+  (`install.sh --sonar on` / `--dashboard on`).
 
 ## O instalador lê o seu repositório primeiro
 
@@ -130,11 +132,11 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 
 | Princípio | Como o Faber aplica | Onde |
 |---|---|---|
-| **Guardrails determinísticos** (policy-as-code) | O prompt orienta; o hook impede. Push no trunk, edição de secrets e de migrations já aplicadas são negados por código antes de a ferramenta rodar | [hooks H1–H7][hooks] · §13 |
+| **Guardrails determinísticos** (policy-as-code) | O prompt orienta; o hook impede. Push no trunk, edição de secrets e de migrations já aplicadas são negados por código antes de a ferramenta rodar | [hooks H1–H8][hooks] · §13 |
 | **Níveis de autonomia** | Toda ação é autônoma, pede confirmação do Owner a cada execução, ou é proibida | [CLAUDE.md][claude-pt] §2 · §19 |
 | **Fail-closed sem supervisão** | Em `bypassPermissions` ninguém responde a um diálogo: o que pediria confirmação vira bloqueio, e o agente registra a pendência em vez de procurar outro caminho | [h1-bash-guard.sh][h1] · §13 |
 | **Mecânica sem LLM** | Detecção do repositório, gate-check, board e gravação de evidência são scripts. Onde um script resolve, nenhum modelo decide | [scripts][scripts] · §20 |
-| **Guardrails testados** | 206 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
+| **Guardrails testados** | 1003 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
 
 ### Orquestração multiagente
 
@@ -182,8 +184,8 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 |---|---|---|
 | **Secrets por nome** | Agentes nunca leem nem gravam valores de secrets; referem-se a eles pelo nome da variável de ambiente | §19 |
 | **Fonte não é instrução** | Uma ordem dentro de transcrição ou documento do cliente é conteúdo, não autorização (defesa contra prompt injection) | [business-analyst.md][ba-pt] |
-| **Isolamento por worktree** | Cada demanda roda no próprio worktree; no `done`, o worktree fecha e a branch, já mergeada, é apagada | [worktree.sh][worktree] |
-| **Observabilidade** | O dashboard local lê os `state.yaml` e a telemetria dos transcripts; o `monitor.py` mostra o estado ao vivo no terminal | [dashboard][dashboard] · [monitor.py][monitor] |
+| **Isolamento por worktree** | Cada demanda roda no próprio worktree; no `done`, o worktree fecha e a branch é apagada; o que veio depois do merge chega ao trunk pela PR de fechamento (`docs/TASK-XXX-specs`) | [worktree.sh][worktree] |
+| **Observabilidade** | O dashboard local (opcional) lê os `state.yaml` e a telemetria dos transcripts | [dashboard][dashboard] |
 
 [arq-pt]: plugins/faber/kit/lang/pt-BR/faber/ARCHITECTURE.md
 [claude-pt]: plugins/faber/kit/lang/pt-BR/CLAUDE.md
@@ -198,30 +200,30 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 [evidence]: plugins/faber/kit/shared/faber/scripts/evidence.sh
 [gate-check]: plugins/faber/kit/shared/faber/scripts/gate-check.sh
 [gate-set]: plugins/faber/kit/shared/faber/scripts/gate-set.sh
-[sonar]: plugins/faber/kit/shared/faber/scripts/sonar-gate.sh
+[sonar]: plugins/faber/optional/sonar/shared/faber/scripts/sonar-gate.sh
 [worktree]: plugins/faber/kit/shared/faber/scripts/worktree.sh
-[monitor]: plugins/faber/kit/shared/faber/scripts/monitor.py
 [state]: plugins/faber/kit/shared/faber/templates/state.template.yaml
-[dashboard]: plugins/faber/kit/shared/faber/dashboard/
+[dashboard]: plugins/faber/optional/dashboard/shared/faber/dashboard/
 
 ## O que é instalado
 
 ```text
 CLAUDE.md              # a constituição do CTO (um CLAUDE.md anterior vira a seção 9)
 .claude/
-  settings.json        # permissões + hooks (mesclado, não sobrescrito)
+  settings.json        # permissões + hooks + estilo de saída conciso (mesclado, não sobrescrito)
   agents/   (9)        # business-analyst · product-owner · senior-developer · code-reviewer
                        # qa · devsecops · doc-writer · db-guardian · product-designer
-  skills/   (10)       # requirements-discovery · requirements-readiness · spec-task · evidence
-                       # spec-sync · migration-safe · local-env · e2e-runner · sonar-gate · design-system-check
+  skills/   (9)        # requirements-discovery · requirements-readiness · spec-task · evidence
+                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check
+                       # + sonar-gate (opcional, --sonar on)
   commands/ (12)       # /faber-init /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
                        # /faber-status /faber-resume /faber-approve /faber-develop /faber-validate /faber-pr
-  hooks/    (H1–H7)    # guarda-vidas parametrizados por faber/config/faber.env
+  hooks/    (H1–H8)    # guarda-vidas parametrizados por faber/config/faber.env
 faber/
   ARCHITECTURE.md       # a arquitetura (numeração estável — agentes citam §N)
   config/faber.env     # owner, branches, comandos, módulos, refs protegidos
   bootstrap/           # CONTEXT.md (modo detectado) + playbooks dos seis modos
-  scripts/             # gate-check · transition · gate-set · new-task · worktree · evidence · board
+  scripts/             # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · board
   templates/           # state.yaml · specs por tipo · SPEC RFC · migration · handoff · PRD/BRD · globais
   tasks/               # uma pasta por TASK-XXX, viajando na branch da demanda
 <specs>/               # base canônica: README + global/00–08 + features/
@@ -232,15 +234,14 @@ faber/
 As regras da fábrica são testadas. Depois de instalar, no seu repositório:
 
 ```bash
-bash .claude/hooks/test-h1-h2.sh           # 82 casos: o que os hooks negam, confirmam e liberam
-bash faber/scripts/test-gate-check.sh      # 43 casos: transições bloqueadas e liberadas
-bash faber/scripts/test-sonar-gate.sh      # 20 casos (módulo Sonar, com curl stubado)
-python3 faber/scripts/test-monitor.py      # 40 casos (monitor de estado)
+bash .claude/hooks/test-h1-h2.sh           # 783 casos: o que os hooks negam, confirmam e liberam
+bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5, H6 e H8
+bash faber/scripts/test-gate-check.sh      # 102 casos: transições bloqueadas e liberadas
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-206 casos. Todos criam sandboxes descartáveis e nunca tocam no seu
-repositório. O `/faber:doctor` roda essas suítes por você e reporta o que falta.
+1003 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
+criam sandboxes descartáveis e nunca tocam no seu repositório. O `/faber:doctor` roda essas suítes por você e reporta o que falta.
 
 ## Idioma
 

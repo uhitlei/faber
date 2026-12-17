@@ -71,6 +71,8 @@ code (`0` | `2` | `3`).
   union smaller than the API's counts), a non-standard parameter → record an
   explicit "not executed"; **never** infer "passed" (§15). G5 stays pending on
   the Sonar axis.
+- rejected → list each `NEW=` as a fix task, suggest `in-development` and,
+  after the fix, redo step 1 (the gate refuses an analysis of another commit).
 
 ## Rules
 

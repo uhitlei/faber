@@ -9,8 +9,8 @@
 # board (add + coluna Backlog/intake, se FABER_BOARD=on).
 #
 # Uso: new-task.sh <tipo> "<título>" [--base <ref>] [--dirty-ok] [--issue <N>] [--noworktrees]
-#   <tipo>  um de _schema.tipos (feature|bug|incidente|debito-tecnico|
-#           seguranca|infra|banco|documentacao|spike|design)
+#   <tipo>  um de _schema.types (feature|bug|incident|tech-debt|security|
+#           infra|database|docs|spike|design)
 #   --base  ref de origem da branch (default: <remote>/<trunk>, com fetch;
 #           a base precisa conter a fábrica)
 #   --issue <N>  adota uma issue já existente em vez de criar uma nova
@@ -32,7 +32,11 @@ faber_require_install
 TEMPLATE="$DIR/../templates/state.template.yaml"
 BOARD="$DIR/board.sh"
 
-uso() { echo "uso: new-task.sh <tipo> \"<título>\" [--base <ref>] [--dirty-ok] [--issue <N>] [--noworktrees]"; exit 1; }
+uso() {
+  echo "uso: new-task.sh <tipo> \"<título>\" [--base <ref>] [--dirty-ok] [--issue <N>] [--noworktrees]"
+  echo "     <tipo>: feature|bug|incident|tech-debt|security|infra|database|docs|spike|design"
+  exit 1
+}
 [ $# -ge 2 ] || uso
 TIPO="$1"; TITULO="$2"; shift 2
 BASE_PADRAO="$FABER_REMOTE/$FABER_TRUNK"
@@ -47,6 +51,10 @@ while [ $# -gt 0 ]; do
     *) uso ;;
   esac
 done
+# --issue: inteiro positivo, antes de qualquer checkout ou escrita (os dois ramos de FABER_GH)
+if [ -n "$ADOPT_ISSUE" ] && ! [[ "$ADOPT_ISSUE" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERRO: --issue exige número inteiro positivo (recebi '$ADOPT_ISSUE')"; exit 1
+fi
 
 # 1. valida tipo contra o _schema (fonte única)
 python3 - "$TEMPLATE" "$TIPO" <<'PY' || exit 1
@@ -86,7 +94,6 @@ if [ "$FABER_GH" = "on" ]; then
   command -v gh >/dev/null 2>&1 || { echo "ERRO: gh CLI ausente (FABER_GH=on exige gh autenticado; ou use FABER_GH=off)"; exit 2; }
   if [ -n "$ADOPT_ISSUE" ]; then
     N="$ADOPT_ISSUE"
-    case "$N" in ''|*[!0-9]*) echo "ERRO: --issue exige número (recebi '$N')"; exit 1 ;; esac
     gh issue view "$N" --repo "$REPO" --json number >/dev/null 2>&1 \
       || { echo "ERRO: issue #$N não existe em $REPO"; exit 2; }
     gh issue edit "$N" --repo "$REPO" --add-label faber >/dev/null 2>&1 || true
@@ -104,10 +111,14 @@ Fluxo e gates: \`faber/ARCHITECTURE.md\` §5/§6/§18.") || { echo "ERRO: gh iss
 else
   # contador local: maior TASK-N conhecida (pastas + branches) + 1
   if [ -n "$ADOPT_ISSUE" ]; then N="$ADOPT_ISSUE"; else
+    CONT=$(cat "$DIR/../tasks/.counter" 2>/dev/null)
+    if [ -n "$CONT" ] && ! [[ "$CONT" =~ ^[0-9]+$ ]]; then
+      echo "ERRO: faber/tasks/.counter corrompido ('$(printf '%s' "$CONT" | head -c 40)'): deixe só o número da última demanda ou apague o arquivo"; exit 1
+    fi
     MAX=$( { ls -1 "$DIR/../tasks" 2>/dev/null | sed -n 's/^TASK-\([0-9]*\)$/\1/p';
             git for-each-ref --format='%(refname:short)' 'refs/heads/feature/TASK-*' 'refs/remotes/*/feature/TASK-*' 2>/dev/null | sed -n 's/.*TASK-\([0-9]*\)$/\1/p';
-            cat "$DIR/../tasks/.counter" 2>/dev/null; } | sort -n | tail -1)
-    N=$(( ${MAX:-0} + 1 ))
+            echo "$CONT"; } | sort -n | tail -1)
+    N=$(( 10#${MAX:-0} + 1 ))
   fi
   echo "$N" > "$DIR/../tasks/.counter"
   echo "demanda #$N (contador local — FABER_GH=off)"
@@ -143,14 +154,16 @@ PASTA="faber/tasks/$TASK"
 mkdir -p "$ARVORE/$PASTA/handoffs" "$ARVORE/$PASTA/evidence"
 touch "$ARVORE/$PASTA/handoffs/.gitkeep" "$ARVORE/$PASTA/evidence/.gitkeep"
 python3 - "$TPL_TMP" "$ARVORE/$PASTA/state.yaml" "$TASK" "$N" "$TITULO" "$TIPO" "$BRANCH" <<'PY' || exit 2
-import sys, yaml
+import os, sys, yaml
 from datetime import datetime
 tpl = yaml.safe_load(open(sys.argv[1]))
 del tpl["_schema"]                      # nunca vaza para a instância
 agora = datetime.now().astimezone().isoformat(timespec="seconds")
-tpl.update(demanda=sys.argv[3], issue=int(sys.argv[4]), titulo=sys.argv[5],
-           tipo=sys.argv[6], branch=sys.argv[7], criada_em=agora, atualizada_em=agora)
-yaml.safe_dump(tpl, open(sys.argv[2], "w"), allow_unicode=True, sort_keys=False)
+tpl.update(task=sys.argv[3], issue=int(sys.argv[4]), title=sys.argv[5],
+           type=sys.argv[6], branch=sys.argv[7], created_at=agora, updated_at=agora)
+with open(sys.argv[2] + ".tmp", "w", encoding="utf-8") as f:
+    yaml.safe_dump(tpl, f, allow_unicode=True, sort_keys=False)
+os.replace(sys.argv[2] + ".tmp", sys.argv[2])
 print(f"state.yaml: {sys.argv[2]}")
 PY
 
@@ -161,7 +174,7 @@ echo "commit: $(git -C "$ARVORE" log --oneline -1)"
 
 # 8. board/labels (R4: falha não bloqueia — state.yaml é a fonte de verdade)
 if [ -x "$BOARD" ]; then
-  "$BOARD" mover "$N" intake || echo "AVISO: board/labels falharam (reconcilie depois com board.sh move $N intake)"
+  "$BOARD" move "$N" intake || echo "AVISO: board/labels falharam (reconcilie depois com board.sh move $N intake)"
 fi
 
 echo "OK: $TASK criada — branch $BRANCH, pasta $PASTA${URL:+, issue $URL}"

@@ -287,7 +287,7 @@ a{color:var(--agent)}
   <div class="inner cover">
     <p class="eyebrow rise">Claude Code plugin · v2.0.0 · MIT</p>
     <h1 class="wordmark" aria-label="Faber"><span style="--i:0">F</span><span style="--i:1">A</span><span style="--i:2">B</span><span style="--i:3">E</span><span style="--i:4">R</span></h1>
-    <p class="lead rise" style="--d:6">A gated software factory. Nine subagents, twelve commands, ten skills and seven hooks that enforce the rules <b>in code, not in prompts</b>.</p>
+    <p class="lead rise" style="--d:6">A gated software factory. Nine subagents, twelve commands, ten skills and eight hooks that enforce the rules <b>in code, not in prompts</b>.</p>
     <div class="line rise" style="--d:8" aria-hidden="true">
       <div class="rail"></div>
       <div class="post" style="--i:0"><b>G1</b></div><div class="post" style="--i:1"><b>G2</b></div><div class="post" style="--i:2"><b>G3</b></div>
@@ -321,7 +321,7 @@ a{color:var(--agent)}
       <div><b class="num" data-to="9">9</b><span>subagents</span></div>
       <div><b class="num" data-to="12">12</b><span>commands</span></div>
       <div><b class="num" data-to="10">10</b><span>skills</span></div>
-      <div><b class="num" data-to="7">7</b><span>hooks</span></div>
+      <div><b class="num" data-to="8">8</b><span>hooks</span></div>
       <div><b class="num" data-to="9">9</b><span>gates</span></div>
       <div><b class="num" data-to="206">206</b><span>test cases</span></div>
     </div>
@@ -380,7 +380,7 @@ a{color:var(--agent)}
 <!-- 6 · hooks -->
 <section class="slide" data-title="Hooks" data-scene="hooks">
   <div class="inner">
-    <div class="head"><p class="eyebrow rise">Deterministic enforcement</p><h2 class="rise" style="--d:1">Seven hooks say no before the damage is done</h2></div>
+    <div class="head"><p class="eyebrow rise">Deterministic enforcement</p><h2 class="rise" style="--d:1">Eight hooks say no before the damage is done</h2></div>
     <div class="two">
       <div class="term rise" style="--d:2"><div class="term-bar"><i></i><i></i><i></i><em>illustrative example · an agent testing the limits</em></div><div class="term-body" id="t-hooks"></div></div>
       <ul class="hooks rise" style="--d:3" id="hooks">
@@ -391,6 +391,7 @@ a{color:var(--agent)}
         <li data-h="H5"><b>H5</b><span>SubagentStop</span><p>A handoff passes only with evidence that exists and is not empty.</p></li>
         <li data-h="H6"><b>H6</b><span>SessionStart</span><p>Loads the active tasks and the interaction mode.</p></li>
         <li data-h="H7"><b>H7</b><span>PreCompact</span><p>Warns about task artifacts not yet committed.</p></li>
+        <li data-h="H8"><b>H8</b><span>Stop</span><p>Warns when the conversation gets expensive: suggests a new session and /faber-resume.</p></li>
       </ul>
     </div>
   </div>

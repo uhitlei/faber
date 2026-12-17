@@ -8,16 +8,16 @@ interpretação leva `[PROPOSTA]`.
 
 Grave cada comando via `faber/scripts/evidence.sh faber/bootstrap <slug> -- <cmd>`:
 
-1. `arvore` — árvore de diretórios até 3 níveis, ignorando `node_modules`, `.git`,
+1. `tree` — árvore de diretórios até 3 níveis, ignorando `node_modules`, `.git`,
    `dist`, `build`, `vendor`, `.venv`, `target`.
-2. `manifestos` — manifestos encontrados (`package.json`, `pyproject.toml`,
+2. `manifests` — manifestos encontrados (`package.json`, `pyproject.toml`,
    `go.mod`, `Cargo.toml`, `pom.xml`, `composer.json`, `Gemfile`, `*.csproj`…):
    nome, versão, scripts/tarefas declaradas, dependências principais.
 3. `ci` — workflows em `.github/workflows/` (ou equivalente): jobs, gatilhos,
    branches; onde rodam lint/build/test/e2e/deploy.
 4. `database` — pasta de migrations (se houver), SGBD, ORM; contagem de migrations;
    presença de RLS/policies/GRANTs.
-5. `testes` — frameworks de teste unitário e E2E; pastas; comandos.
+5. `tests` — frameworks de teste unitário e E2E; pastas; comandos.
 6. `history` — `git log --oneline -30`, branches (`git branch -a`), convenção
    de commits observada, branch padrão real.
 7. `env` — `.env.example` (só NOMES de variáveis; nunca abra `.env`/`.env.local`).
@@ -36,7 +36,7 @@ Proponha ao Owner (e aplique após confirmação):
 - `FABER_PROTECTED_PATHS` para arquivos gerados (clients/tipos gerados,
   lockfiles de schema, snapshots de ORM);
 - `FABER_SECRET_FILES` conforme os `.env*` observados;
-- `FABER_REFS_DENY/CONFIRMAR` se identificar refs/IDs de ambientes
+- `FABER_REFS_DENY` / `FABER_REFS_CONFIRM` se identificar refs/IDs de ambientes
   remotos em configs versionadas (cite-os pelo NOME do arquivo, nunca copie
   segredos);
 - `FABER_TRUNK`/`FABER_MAIN` conforme as branches reais.

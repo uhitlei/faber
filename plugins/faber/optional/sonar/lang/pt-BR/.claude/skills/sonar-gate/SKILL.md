@@ -10,7 +10,7 @@ Mecânica determinística: `faber/scripts/sonar-task.sh` +
 `faber/scripts/sonar-gate.sh` (zero LLM). **Módulo opcional:** só vale com
 `FABER_SONAR=on` e `FABER_SONAR_PROJECT_KEY` preenchido em
 `faber/config/faber.env`; desligado → registre "Sonar não configurado — não
-executado" (o devsecops valida pelo CI da branch). PT-BR (P6).
+executado" (o devsecops valida pelo CI da branch). Idioma: `FABER_LANG` (P6).
 
 ## Como usar (dois passos)
 
@@ -23,7 +23,7 @@ continua analisando só o trunk, em push a `@@FABER_TRUNK@@`/`@@FABER_MAIN@@`.
 ```bash
 # 1. publica a análise da branch no espelho (gera cobertura, escaneia e ESPERA
 #    o servidor processar; falha fechada em qualquer erro)
-faber/scripts/evidence.sh TASK-XXX sonar-analise -- \
+faber/scripts/evidence.sh TASK-XXX sonar-analysis -- \
   faber/scripts/sonar-task.sh TASK-XXX
 
 # 2. veredito sobre o espelho, com a catraca contra o trunk
@@ -45,10 +45,10 @@ projeto `$FABER_SONAR_PROJECT_KEY` e exige que o ref local
 
 ## Saída parseável
 
-`PROJECT`, `BRANCH`, `MODO`, `ANALISE`, `REVISION`, `REVISION_CHECKED`,
+`PROJECT`, `BRANCH`, `MODE`, `ANALYSIS`, `REVISION`, `REVISION_CHECKED`,
 `QUALITY_GATE`, `CRITICAL_LEGACY`, `HIGH_IMPACT`, `CRITICAL_HIGH`,
-`BASELINE_*`, `NEW_VS_BASELINE`, `NEW=` (uma por issue nova), `CATRACA`,
-`MOTIVO`, `VERDICT` (`approved` | `rejected` | `not-executed`) + exit code
+`BASELINE_*`, `NEW_VS_BASELINE`, `NEW=` (uma por issue nova), `RATCHET`,
+`REASON`, `VERDICT` (`approved` | `rejected` | `not-executed`) + exit code
 (`0` | `2` | `3`).
 
 - `CRITICAL_LEGACY` = modelo **legacy** (`BLOCKER,CRITICAL`);
@@ -69,6 +69,8 @@ projeto `$FABER_SONAR_PROJECT_KEY` e exige que o ref local
   **análise de outro commit**, dado inconsistente (união menor que as contagens
   da API), parâmetro fora do padrão → registre "não executado" explícito;
   **nunca** infira "passou" (§15). O G5 fica pendente no eixo Sonar.
+- reprovado → liste cada `NEW=` como tarefa de correção, sugira `in-development`
+  e, após o fix, refaça o passo 1 (o gate recusa análise de outro commit).
 
 ## Regras
 

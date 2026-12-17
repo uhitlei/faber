@@ -7,7 +7,7 @@ argument-hint: TASK-XXX
 
 Demand: **$ARGUMENTS**
 
-Sessions are disposable; the source of truth is the disk (CLAUDE.md §4). Never
+Sessions are disposable; the source of truth is the disk (CLAUDE.md §5). Never
 trust the memory of an earlier session: **what is not on disk did not happen**.
 
 0. **Open the worktree** (concurrency isolation between instances; the mechanics
@@ -38,9 +38,9 @@ trust the memory of an earlier session: **what is not on disk did not happen**.
    `gh issue view <issue#> --comments` (the latest comments) — when `FABER_GH=on`.
 3. If `state: blocked`: report `blocking.reason` and what is missing to clear it;
    the return is always to `blocking.previous_state` (§6.2).
-4. Summarise for @@FABER_OWNER_NAME@@ in ≤ 10 lines: where the demand stands,
-   what has already been validated (with the evidence that exists), the flow's
-   next step (§5/§6.2), and what depends on them.
+4. Tell @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *How to talk to the Owner*): where the demand stands and the
+   flow's next step (§5/§6.2) in 1 line, the path of the latest handoff, and the
+   decision that depends on them, if any.
 5. **Continue** from the next step — without redoing work that already has
    evidence; respect the anti-loop (§15: at most 2 invocations of the same
    subagent with the same input; count them from `invocations` in `state.yaml`).

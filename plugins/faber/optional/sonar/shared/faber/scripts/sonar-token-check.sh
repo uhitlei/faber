@@ -11,15 +11,15 @@
 #          https://sonar.exemplo.com/
 #
 # Saída = linhas CHAVE=VALOR + exit code:
-#   0  token-valido
-#   2  token-invalido      (authentication/validate=false)
+#   0  token-valid
+#   2  token-invalid       (authentication/validate=false)
 #   3  not-executed       (token/host ausente, host off, HTTP inesperado)
 # =============================================================================
 set -u
 
 HOST_IN="${1:-${SONAR_HOST_URL:-}}"
 
-falha() { echo "RESULTADO=$1"; echo "REASON=$2"; exit "$3"; }
+falha() { echo "RESULT=$1"; echo "REASON=$2"; exit "$3"; }
 
 [ -n "${SONAR_TOKEN:-}" ] || falha not-executed "SONAR_TOKEN ausente — use: SONAR_TOKEN=... $0 <host> (P2)" 3
 [ -n "$HOST_IN" ]         || falha not-executed "host ausente — passe como arg ou defina SONAR_HOST_URL" 3
@@ -42,8 +42,8 @@ vbody="${resp%$'\n'*}"      # tudo antes = corpo
 
 echo "HOST=$HOST"
 if [ "$(echo "$vbody" | jq -r '.valid // false')" = "true" ]; then
-  echo "RESULTADO=token-valido"; exit 0
+  echo "RESULT=token-valid"; exit 0
 fi
-echo "RESULTADO=token-invalido"
+echo "RESULT=token-invalid"
 echo "REASON=authentication/validate=false (token revogado, expirado ou incorreto)"
 exit 2

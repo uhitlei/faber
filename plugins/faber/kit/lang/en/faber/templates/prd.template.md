@@ -25,6 +25,8 @@
 | {{...}} | {{...}} | {{...}} |
 
 ## 4. Goals and success metrics
+**Hypothesis:** we believe {{capability}} will {{solve which problem}} for {{persona}}; we will know we are right when {{measurable outcome — or "to be defined"}}.
+
 | Goal | Metric | Target | Deadline |
 |---|---|---|---|
 | {{...}} | {{...}} | {{... or "to be defined"}} | {{... or "to be defined"}} |
@@ -51,9 +53,9 @@
 | {{...}} | {{dependency \| risk \| assumption}} | {{...}} |
 
 ## 11. High-level roadmap
-| Phase | Contents | Milestone |
-|---|---|---|
-| {{1}} | {{...}} | {{to be defined}} |
+| Phase | Contents | Depends on | Milestone |
+|---|---|---|---|
+| {{1}} | {{...}} | {{phase(s) or —}} | {{to be defined}} |
 
 ## 12. Open questions
 | # | Question | Who decides |

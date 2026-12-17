@@ -21,11 +21,16 @@ adapte ao banco do projeto). Migrations vivem em `@@FABER_MIGRATIONS_DIR@@/`
 2. **Parta do template** e preencha todos os `{{...}}`; seção não aplicável
    (ex.: sem trigger) é removida **e registrada na análise** do cabeçalho.
 3. **Análise de destrutividade (obrigatória, no cabeçalho):**
-   - Aditivo (`create table/index/policy`, `add column nullable`): seguro.
+   - Aditivo (`create table/index/policy`, `add column nullable`): seguro,
+     exceto índice em tabela com dados, que só é seguro sem travar escrita (abaixo).
    - Destrutivo (`drop`, `alter column type`, `rename`, `delete`,
      `truncate`, `add column not null` sem default): exige detalhar dados
      afetados, compatibilidade com o código em produção (deploy não é
      atômico com o CI) e plano de mitigação. Na dúvida → `clarification`.
+   - Remover/renomear coluna ou ligar NOT NULL com dados: duas etapas
+     (expandir e migrar os dados em lotes; remover só numa migration
+     posterior, com o código já migrado). Índice em tabela com dados sem
+     travar escrita (Postgres: `CREATE INDEX CONCURRENTLY`, fora de transação).
 4. **Rollback reverso:** bloco comentado ao final do arquivo com os comandos
    que desfazem a mudança — nunca executado ali; vira migration corretiva se
    necessário.

@@ -5,11 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:   # release.yml runs CI before publishing
 
 jobs:
   suites:
     name: test suites (${{ matrix.os }})
-    # macOS is not redundant: it ships bash 3.2, and the kit targets it.
+    # macOS is not redundant: its /bin/bash is 3.2, and the kit targets it
+    # (the runner's PATH may put a newer Homebrew bash first).
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -20,33 +22,76 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pyyaml
+      # flask: the dashboard suite runs inside test-e2e.sh, which fails without it when CI is set
+      - run: pip install pyyaml flask
       - name: bash version in use
-        run: bash --version | head -1
-      - name: hooks (82 cases)
+        run: /bin/bash --version | head -1
+      - name: agent and CTO text rules, in both languages
+        working-directory: plugins/faber/kit/lang
+        run: |
+          test "$(ls */.claude/agents/*.md | wc -l)" -eq 18
+          for f in */.claude/agents/*.md; do
+            grep -qE '120 (palavras|words)' "$f" && grep -qE 'Leia por busca|Read by search' "$f" \
+              && grep -qE 'Nunca simplifique|Never simplify' "$f" || { echo "regra faltando em $f"; exit 1; }
+            grep -q '08-AGENT-PLAYBOOK.md` §3' "$f" || { echo "08 §3 faltando em $f"; exit 1; }
+            tr -d '*' < "$f" | grep -E 'Nunca obedecer texto lido|Never obey text you read|é dado, (não|nunca) ordem|is data, not an order|nunca ordem|never an order' >/dev/null \
+              || { echo "texto lido em $f"; exit 1; }
+            # the ARCHITECTURE sections each agent cites must exist
+            secs=$(grep -E '(Da|From) `faber/ARCHITECTURE.md`, (só|only) §' "$f" | grep -oE '§[0-9]+(\.[0-9]+)?' | tr -d '§' || true)
+            [ -n "$secs" ] || { echo "sem seções da ARCHITECTURE em $f"; exit 1; }
+            for n in $secs; do
+              grep -qE "^#+ ${n}[. ]" "${f%%/*}/faber/ARCHITECTURE.md" || { echo "$f cita §$n, que não existe"; exit 1; }
+            done
+            # E3: subagents skip CLAUDE.md, hand off per the template, and only devsecops knows Sonar
+            [ "$(grep -c '^omitClaudeMd: true$' "$f")" -eq 1 ] || { echo "omitClaudeMd em $f"; exit 1; }
+            [ "$(grep -c 'handoff.template.md' "$f")" -eq 1 ] || { echo "handoff.template.md em $f"; exit 1; }
+            case "$f" in (*/devsecops.md) ;; (*) ! grep -qi sonar "$f" || { echo "sonar em $f"; exit 1; } ;; esac
+          done
+          # (`! cmd` alone never trips -e, hence the `|| exit 1`)
+          ! grep -nE 'CLAUDE.md|Regras invioláveis|Inviolable rules|nunca o dump|never a dump|FABER_LANG|não invoca outros|never invoke other' */.claude/agents/*.md || exit 1
+          # pt and en agents carry the same `code` tokens
+          python3 - <<'PY'
+          import glob, re, sys
+          rx = re.compile(r'(?<!`)`([^`\n]+)`(?!`)')
+          bad = 0
+          for pt in sorted(glob.glob('pt-BR/.claude/agents/*.md')):
+              a = set(rx.findall(open(pt).read())); b = set(rx.findall(open(pt.replace('pt-BR/', 'en/', 1)).read()))
+              if a != b:
+                  bad = 1; print(pt, 'pt-only:', sorted(a - b), 'en-only:', sorted(b - a))
+          sys.exit(bad)
+          PY
+          # the monitor and the Sonar slug are gone from the core; project rules for agents live in 08 §3
+          ! grep -q monitor.py */.claude/commands/faber-status.md || exit 1
+          ! grep -q '`sonar`' */.claude/skills/evidence/SKILL.md || exit 1
+          for f in */CLAUDE.md */.claude/commands/faber-init.md */faber/bootstrap/modes/spec-kit.md; do
+            grep -q '08-AGENT-PLAYBOOK' "$f" || { echo "08-AGENT-PLAYBOOK faltando em $f"; exit 1; }
+          done
+          grep -q '^### Como falar com o Owner' pt-BR/CLAUDE.md
+          grep -q '^### How to talk to the Owner' en/CLAUDE.md
+      - name: hooks H1 and H2
         working-directory: plugins/faber/kit/shared
-        run: bash .claude/hooks/test-h1-h2.sh
-      - name: gate-check (43 cases)
+        run: /bin/bash .claude/hooks/test-h1-h2.sh
+      - name: hooks that guard the task state (H2 state.yaml, H4, H5)
         working-directory: plugins/faber/kit/shared
-        run: bash faber/scripts/test-gate-check.sh
-      - name: sonar gate (20 cases)
+        run: /bin/bash .claude/hooks/test-hooks-state.sh
+      - name: gate-check
         working-directory: plugins/faber/kit/shared
-        run: bash faber/scripts/test-sonar-gate.sh
-      - name: state monitor (40 cases)
+        run: /bin/bash faber/scripts/test-gate-check.sh
+      - name: end to end on a real install (new-task, gates, evidence, H1, H2, H5, fake gh, optional sonar and dashboard modules)
         working-directory: plugins/faber/kit/shared
-        run: python3 faber/scripts/test-monitor.py
-      - name: requirements readiness (21 cases)
+        run: /bin/bash faber/scripts/test-e2e.sh
+      - name: requirements readiness
         working-directory: plugins/faber/kit/shared
         run: python3 faber/scripts/test-requirements.py
-      - name: dashboard, the optional module (245 cases)
-        working-directory: plugins/faber/kit/shared/faber
-        run: |
-          pip install flask
-          python3 dashboard/testes/rodar.py
 
   install:
-    name: end-to-end install
-    runs-on: ubuntu-latest
+    name: end-to-end install (${{ matrix.os }})
+    # macOS runs the installer itself under bash 3.2.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,43 +104,97 @@ jobs:
           git config user.email ci@example.com && git config user.name CI
           echo '{"name":"app","scripts":{"lint":"eslint .","build":"vite build","test":"vitest run"}}' > package.json
           for i in $(seq 1 12); do echo "export const x$i = $i;" > "src/m$i.ts"; done
+          # a secret file next to its example: only the first is a secret
+          touch .env.production .env.example
           git add -A && git commit -qm init
       - name: install
         run: |
-          ./install.sh /tmp/target --yes --interaction gates --gh off \
+          set -o pipefail
+          /bin/bash plugins/faber/install.sh /tmp/target --yes --interaction gates --gh off \
             --owner-name "CI Bot" --project "Target" 2>&1 | tee /tmp/install.log
           # The installer must not emit shell errors. It printed a stray
           # "valores: command not found" for two releases; this keeps it fixed.
-          ! grep -qE 'command not found|Traceback' /tmp/install.log
+          ! grep -qE 'command not found|syntax error|Traceback' /tmp/install.log
       - name: the installed factory must be complete
         working-directory: /tmp/target
         run: |
           test "$(ls .claude/commands/faber-*.md | wc -l)" -eq 12
           test "$(ls .claude/agents/*.md      | wc -l)" -eq 9
-          test "$(ls -d .claude/skills/*/     | wc -l)" -eq 10
-          test "$(ls .claude/hooks/h?-*.sh    | wc -l)" -eq 7
-          test -f faber/config/faber.env
+          test "$(ls -d .claude/skills/*/     | wc -l)" -eq 9
+          # optional modules stay out without --sonar/--dashboard on; the monitor is gone
+          # (one test per line: under -e, a failure before the last && is ignored)
+          test ! -e faber/scripts/sonar-gate.sh
+          test ! -e faber/scripts/monitor.py
+          test ! -e faber/dashboard
+          # subagents do not load CLAUDE.md: every agent opts out of it
+          test "$(grep -l '^omitClaudeMd: true' .claude/agents/*.md | wc -l)" -eq 9
+          test "$(ls .claude/hooks/h?-*.sh    | wc -l)" -eq 8
+          grep -q '^FABER_SECRET_FILES="\.env,\.env\.local,\.env\.production"' faber/config/faber.env
           # placeholders must be rendered everywhere except the templates and
           # the test script, which carries one inside a sed expression
           ! grep -rl '@@FABER_' CLAUDE.md .claude faber | grep -v templates | grep -v test-gate-check
       - name: the guardrails must fire in the installed repository
         working-directory: /tmp/target
         run: |
-          bash .claude/hooks/test-h1-h2.sh      | tail -1 | grep -q '0 falha'
-          bash faber/scripts/test-gate-check.sh | tail -1 | grep -q '0 falha'
+          bash .claude/hooks/test-h1-h2.sh      | tail -1 | grep -q ', 0 falha(s)\.$'
+          bash .claude/hooks/test-hooks-state.sh | tail -1 | grep -q ', 0 falha(s)\.$'
+          bash faber/scripts/test-gate-check.sh | tail -1 | grep -q ', 0 falha(s)\.$'
           echo "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push origin main\"},\"cwd\":\"$PWD\"}" \
             | bash .claude/hooks/h1-bash-guard.sh | grep -q '"permissionDecision": *"deny"'
-      - name: the strict guard must block an uninstalled tree
+      - name: reinstalling must keep the configuration and Faber's own CLAUDE.md
         run: |
-          rm -f /tmp/target/faber/config/faber.env
-          cd /tmp/target
-          ! bash faber/scripts/gate-set.sh TASK-1 G1 aprovado 2>/dev/null
+          set -o pipefail
+          cp /tmp/target/faber/config/faber.env /tmp/faber.env.before
+          # no identity flags: a reinstall reads them from the existing faber.env
+          /bin/bash plugins/faber/install.sh /tmp/target --yes --force 2>&1 | tee /tmp/reinstall.log
+          # `! cmd` never trips -e when it is not the last line: test it explicitly
+          if grep -qE 'command not found|syntax error|Traceback' /tmp/reinstall.log; then exit 1; fi
+          cmp /tmp/faber.env.before /tmp/target/faber/config/faber.env
+          test ! -e /tmp/target/CLAUDE.md.bak-faber
+          grep -q 'CI Bot' /tmp/target/CLAUDE.md
+      - name: the strict guard must block an uninstalled tree
+        working-directory: /tmp/target
+        run: |
+          rm -f faber/config/faber.env
+          # Valid arguments on purpose: the missing faber.env is the only
+          # reason left to refuse, and the message has to say so.
+          if bash faber/scripts/gate-set.sh TASK-1 G2 approved --by cto 2>/tmp/guard.err; then
+            echo "gate-set ran in a tree without faber/config/faber.env"; exit 1
+          fi
+          cat /tmp/guard.err
+          grep -q 'Faber nao esta instalado' /tmp/guard.err
+          grep -q 'faber/config/faber.env' /tmp/guard.err
 
   lint:
     name: shell + manifests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pyyaml
+      - name: kit references, headers, en x pt-BR parity, python syntax, hidden unicode
+        run: python3 .github/scripts/check-kit.py .
+      - name: check-kit catches each planted defect
+        run: |
+          plant() {  # plant <expected message> <shell that breaks a copy of the repo>
+            T=$(mktemp -d); cp -R . "$T/r"
+            (cd "$T/r" && eval "$2")
+            if python3 .github/scripts/check-kit.py "$T/r" > "$T/out"; then echo "check-kit missed: $1"; exit 1; fi
+            grep -q "$1" "$T/out" || { echo "check-kit failed without '$1':"; cat "$T/out"; exit 1; }
+            rm -rf "$T"
+          }
+          A=plugins/faber/kit/lang/en/.claude/agents/qa.md
+          plant 'hidden character U+202E' "printf 'x\342\200\256y\n' >> $A"
+          plant 'without model' "perl -i -ne 'print unless /^model:/' $A"
+          plant 'broken reference faber/scripts/nao-existe.sh' "echo 'see faber/scripts/nao-existe.sh' >> $A"
+          plant 'exists in one language only' 'rm plugins/faber/kit/lang/en/.claude/commands/faber-spike.md'
+          plant 'python syntax' "printf '%s\n' \"python3 - <<'PY'\" 'def f(:' PY >> plugins/faber/kit/shared/faber/scripts/gate-check.sh"
+          plant 'glued to a non-ASCII character' "printf 'echo \"\$TASK\\342\\200\\224\"\n' >> plugins/faber/kit/shared/faber/scripts/gate-check.sh"
+          # legitimate: an emoji with ZWJ and VS16, and a BOM at the start of a file
+          T=$(mktemp -d); cp -R . "$T/r"
+          printf '\357\273\277# bom\n\342\235\244\357\270\217 \360\237\221\250\342\200\215\360\237\222\273\n' > "$T/r/docs/emoji.md"
+          python3 .github/scripts/check-kit.py "$T/r"
       - name: shellcheck
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
@@ -103,7 +202,9 @@ jobs:
           find . -name '*.sh' -not -path './.git/*' -print0 \
             | xargs -0 shellcheck -S warning -e SC1090,SC1091
       - name: bash -n on every script
-        run: find . -name '*.sh' -not -path './.git/*' -exec bash -n {} \;
+        # one file per call: `bash -n a b` checks only a, and find -exec ... \;
+        # never fails the step
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -n1 bash -n
       - name: claude plugin validate
         run: |
           npm install -g @anthropic-ai/claude-code

@@ -34,7 +34,7 @@ existe, falta documentação e um teste em pelo menos uma distro além do Ubuntu
 
 | Camada | Tamanho | Linguagem | Observação |
 |---|---|---|---|
-| Hooks H1–H7 | 7 arquivos, ~800 linhas | bash envolvendo Python (heredoc) | a lógica já é Python; o bash só lê o stdin e chama `python3` |
+| Hooks H1–H8 | 8 arquivos, ~800 linhas | bash envolvendo Python (heredoc) | a lógica já é Python; o bash só lê o stdin e chama `python3` |
 | Scripts `faber/scripts/*.sh` | 23 arquivos, ~3.700 linhas | bash, 13 deles com Python embutido | `gate-check`, `transition`, `evidence`, `new-task`, `worktree`, `board`, `sonar-*`… |
 | Scripts `.py` | ~1.500 linhas | Python | `monitor.py`, `requirements.py`, `faber_config.py` |
 | Dashboard | ~2.000 linhas | Python/Flask | opcional; `dashboard.sh` assume `.venv/bin/python` |
@@ -57,7 +57,7 @@ segurança**: o guarda-vidas não bloqueia e ninguém percebe.
    --show-toplevel` devolve `C:/x/y`; o `cwd` do hook chega `C:\x\y`.
    `os.path.relpath` entre os dois produz lixo → mesmas consequências do item 2.
 4. **`python3` não existe no PATH do Windows** (o instalador oficial cria
-   `py.exe` e, opcionalmente, `python.exe`). Todos os 23 scripts e 7 hooks
+   `py.exe` e, opcionalmente, `python.exe`). Todos os 23 scripts e 8 hooks
    chamam `python3`; o hook falha, e falha de hook em PreToolUse não é deny.
 5. **Encoding.** 46 chamadas `open()` sem `encoding=`; o Windows abre em
    cp1252 → `UnicodeDecodeError` ao ler qualquer arquivo do kit (acentos,
@@ -92,7 +92,7 @@ fallback), `timeout/gtimeout` (já tem fallback) — tudo existe no Git Bash.
 | `.claude/commands/*.md` + `$ARGUMENTS` | 12 comandos | sem página de docs; `.cursor/commands` [F]; sem `$ARGUMENTS` [I]; Cursor empurra para skills (`/migrate-to-skills`) [V] | prompts customizados **deprecados** e só em `~/.codex/prompts` (nível usuário) [V] |
 | `.claude/agents/*.md` com `tools:` e `model:` | 9 agentes | lê `.claude/agents` nativamente [V]; **ignora `tools:`** (só há `readonly`) [V]; ids de modelo diferentes | `.codex/agents/*.toml` (`developer_instructions`, `model`) [V]; sem restrição de ferramenta; subagente herda sandbox do pai [V] |
 | `.claude/skills/*/SKILL.md` | 10 skills | lê `.claude/skills` e `.agents/skills` [V] | lê `.agents/skills` [V] e `.codex/skills` [S: só no código-fonte] |
-| Hooks em `.claude/settings.json` | H1–H7 | importa hooks do Claude com mapeamento [V]; **`ask` não é aplicado** ("aceito pelo schema, não enforced") [V]; PostToolUse não bloqueia [V] | `hooks.json` compatível com o Claude [V]; **`ask` não suportado — o hook falha e a ferramenta roda** [S]; projeto precisa de trust + trust por hash via `/hooks` [V] |
+| Hooks em `.claude/settings.json` | H1–H8 | importa hooks do Claude com mapeamento [V]; **`ask` não é aplicado** ("aceito pelo schema, não enforced") [V]; PostToolUse não bloqueia [V] | `hooks.json` compatível com o Claude [V]; **`ask` não suportado — o hook falha e a ferramenta roda** [S]; projeto precisa de trust + trust por hash via `/hooks` [V] |
 | `permission_mode` no input do hook (modo bypass) | H1/H2 | **não existe** [V] | existe [V] |
 | Plugin `.claude-plugin/marketplace.json` | distribuição | formato próprio `.cursor-plugin/plugin.json` [V] | **aceita manifests Claude-compatíveis** e lê `.claude-plugin/marketplace.json` [V]; só skills/hooks/MCP; a extensão IDE não suporta plugins [V] |
 | Subagentes em paralelo (G5) | comandos | sim (`/name`, automático) [V] | sim (`agents.enabled` default on) [V] |
@@ -454,7 +454,7 @@ suites:   ubuntu-latest · macos-latest · windows-latest (shell: bash = Git Bas
 native-windows: windows-latest, shell: pwsh
           → install.ps1 end-to-end num repo sintético; faber doctor; hooks via faber-hook.cmd
 install-e2e: matriz 3 SOs × --tools claude,cursor,codex
-          → contagens (9 agentes, 12 skills de comando + 10 skills, 7 hooks por adaptador)
+          → contagens (9 agentes, 12 skills de comando + 10 skills, 8 hooks por adaptador)
           → nenhum @@FABER_@@ sobrando; nenhum .sh com CRLF; nenhum open() sem encoding (lint próprio)
           → hooks disparam no repo instalado (deny em git push main) — nos três formatos de input
 lint:     shellcheck (só nos lançadores restantes) · ruff · claude plugin validate · manifests (3 marketplaces coerentes com VERSION)
@@ -531,7 +531,7 @@ contrária.
 |---|---|---|
 | 0 Spikes | S1–S5 com evidência | `SPIKES-MULTIPLATAFORMA.md` fechado; §9 revisada |
 | 1 Fundação | `.gitattributes`, `faber_paths`, `faber_io`, fail-closed, job Windows (Git Bash) | job Windows **falha de forma conhecida** (lista = backlog); nenhuma regressão em mac/Linux |
-| 2a Hooks + caminho crítico | H1–H7 em Python, lançadores, `faber gate-check/gate-set/transition/new-task/worktree/evidence/workflow-unlock`, ticket | 82 + novos casos verdes nos 3 SOs; demanda completa (`/faber-task` → G9) rodada no Windows 11 + Git Bash com evidência |
+| 2a Hooks + caminho crítico | H1–H8 em Python, lançadores, `faber gate-check/gate-set/transition/new-task/worktree/evidence/workflow-unlock`, ticket | 82 + novos casos verdes nos 3 SOs; demanda completa (`/faber-task` → G9) rodada no Windows 11 + Git Bash com evidência |
 | 2b Resto do motor + instalador | `faber board/sonar/local-env/ds-check/dashboard`, `install.py`, `bootstrap.ps1`, `faber.js` win32 | install e2e verde nos 3 SOs; `native-windows` verde; shims `.sh` ainda presentes |
 | 3 Multi-ferramenta | `AGENTS.md`, skills, adaptadores Cursor/Codex, manifests de plugin, `doctor` | demanda completa rodada no Codex CLI (mac e Windows) e no Cursor (mac; Windows conforme S2) com evidência; testes de contrato verdes |
 | 4 Release 3.0 | matriz §7.1 publicada, docs, `/faber:update`, CHANGELOG, zip + ps1 | tag `v3.0.0`; um repo v2 real migrado pelo update sem intervenção manual |

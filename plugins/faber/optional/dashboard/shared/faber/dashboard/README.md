@@ -42,7 +42,7 @@ demanda e histórico completo de output, paginado (`?pagina=N`).
 **Multi-fonte.** Não existe "a pasta de demandas": cada worktree tem a sua
 cópia e cada ref do git carrega um retrato congelado. O leitor varre todos os
 checkouts (`git worktree list`) e todas as refs (`for-each-ref` + `cat-file`)
-e a cópia autoritativa é a de **maior `atualizada_em`**. Estado fora da lista
+e a cópia autoritativa é a de **maior `updated_at`**. Estado fora da lista
 fechada do template é **leitura inválida**, nunca estado (um `state.yaml` lido
 no meio da escrita parseia e devolve `refi`). Fonte que falhou é **declarada**
 na tela ("quadro possivelmente incompleto"), nunca inferida como vazia.
@@ -108,8 +108,8 @@ devolve o mesmo quadro (há teste para isso). Diagnóstico em linha de comando:
 | `testes/teste_canario.py` | trava de privacidade da persistência — **bloqueante** |
 | `testes/faber_real.py` | observações da máquina de trabalho (`--faber-real`) |
 
-O leitor **importa** `faber/scripts/monitor.py` (ordem dos gates, fila do
-Owner, numeração) e nunca o edita. `telemetria.py` não conhece persistência
+As regras de gate (ordem, fila do Owner, numeração) vivem no `leitor.py`.
+`telemetria.py` não conhece persistência
 (não importa `sqlite3` nem `banco`) — há teste estático cobrando isso.
 
 ## Limites conhecidos

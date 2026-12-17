@@ -1,7 +1,7 @@
 {
   "name": "@uhitlei/faber",
   "version": "2.0.0",
-  "description": "A gated software factory for Claude Code: an orchestrator, 9 subagents, 10 skills, 12 commands and 7 deterministic hooks that enforce the rules in code, not in prompts.",
+  "description": "A gated software factory for Claude Code: an orchestrator, 9 subagents, 9 skills, 12 commands and 8 deterministic hooks that enforce the rules in code, not in prompts.",
   "keywords": [
     "claude-code",
     "claude",

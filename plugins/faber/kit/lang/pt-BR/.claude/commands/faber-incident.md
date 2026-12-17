@@ -18,7 +18,7 @@ seguem o pipeline. Execute nesta ordem (a mecânica é dos scripts, nunca manual
 3. **Contenção imediata** — estancar o impacto. A ação operacional que toque
    **produção** (rollback, feature flag, revert) **é do Owner** — o H1 impede o
    agente; você **registra a evidência**:
-   `faber/scripts/evidence.sh TASK-XXX contencao -- <comando/verificação da contenção>`
+   `faber/scripts/evidence.sh TASK-XXX containment -- <comando/verificação da contenção>`
    Contenção **não é** o fix — é estancar o sangramento.
 4. **Diagnóstico (causa raiz)** — com evidência do que confirma a causa (não infira).
 5. **Fix definitivo pelo pipeline** — na branch da demanda: `senior-developer`
@@ -30,6 +30,6 @@ seguem o pipeline. Execute nesta ordem (a mecânica é dos scripts, nunca manual
    Preencha conforme avança — o post-mortem é o coração da spec.
 7. **Demandas filhas** de prevenção (o que evita o próximo) via `/faber-task`, com
    `related_to: TASK-XXX`.
-8. **Reporte** a @@FABER_OWNER_NAME@@: TASK-XXX, severidade, contenção
-   aplicada (evidência), causa raiz, plano do fix e demandas filhas propostas
-   (um único bloco — §20).
+8. **Reporte** a @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *Como falar com o Owner*): TASK-XXX + severidade em
+   1 linha, o path da `spec.md` (contenção, causa raiz, plano do fix) e as
+   demandas filhas que ele precisa decidir (um único bloco — §20).

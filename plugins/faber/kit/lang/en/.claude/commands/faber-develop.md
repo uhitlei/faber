@@ -20,25 +20,39 @@ worktree.
 1. **Implementation:** invoke the `senior-developer` subagent (Mode 2) with the
    minimum contract — the paths to the demand's `spec.md` and `refinement.md`,
    never a dump of the project. Its handoff is validated by H5 (and counts
-   toward `invocations`; anti-loop §15).
+   toward `invocations`; anti-loop §15). Fast lane (`lane: fast` in `state.yaml`):
+   pass `model: "sonnet"` in the Agent call; after a failed G3 (the transition to
+   `developed` blocked) or a `blocked` review, the following calls go with
+   `model: "opus"`.
 
 2. **Developed + G3:**
    - `faber/scripts/transition.sh TASK-XXX developed`
      (gate-check requires the lint/build/test logs in `evidence/`);
    - `faber/scripts/gate-set.sh TASK-XXX G3 approved --by gate-check --evidence "evidence/<NN>-test-run.log"`
      — G3 belongs to `gate-check` (§18); the record **mirrors** the transition
-     that was released, with the real NN of the test log.
+     that was released, with the real NN of the test log. It exits 1, writing
+     nothing, if `gate-check.sh TASK-XXX developed` does not pass: fix what the BLOQUEIO names.
+   - Fast lane: from `developed` to `pr-open`, `transition.sh` measures the real
+     diff (`lane.sh check`). `BLOQUEIO: via rápida` with a dirty tree → commit and
+     retry. Promoted (`lane: full`, state `refinement`, G1–G5 `pending`) →
+     follow `/faber-task` from the refinement on (analysis B, G2) and ask for G1
+     again. A scope larger than expected or a symptom-only fix (including one
+     flagged in the review) → `faber/scripts/lane.sh TASK-XXX full --reason "<reason>"`, same effect.
+     `lane.sh` exits: 0 ok · 1 refused or blocked, nothing written · 2 usage, YAML or git ·
+     3 promoted (already back in `refinement` on its own).
 
 3. **Push + frozen diff:**
    - `git push -u origin feature/TASK-XXX` (the `code-review` destination
      requires the branch on the remote — and the push triggers the branch CI
      used in step 6);
-   - `faber/scripts/evidence.sh TASK-XXX diff -- bash -c "git fetch -q origin @@FABER_TRUNK@@ && git diff origin/@@FABER_TRUNK@@...HEAD"`
+   - `faber/scripts/evidence.sh TASK-XXX diff -- faber/scripts/review-diff.sh`
+     (the `--stat` lists every file; lockfiles, generated files and the patterns
+     in `FABER_REVIEW_DIFF_EXCLUDE` stay out of the body, on an `omitido do diff` line).
 
 4. **Clean-context review:**
    - `faber/scripts/transition.sh TASK-XXX code-review`;
    - invoke `code-reviewer` with **only**: `spec.md`, the path to the frozen
-     diff, and the cited sections of `06-CONVENTIONS`/`03-SECURITY`. No developer
+     diff (read by search: Grep, or Read with `offset`/`limit`), and the cited sections of `06-CONVENTIONS`/`03-SECURITY`. No developer
      handoffs, no narrative of the implementation (it contaminates the review).
 
 5. **G4:** if the verdict is `blocked` → mirror the correction tasks onto the
@@ -58,9 +72,12 @@ worktree.
      and `... ci-run -- gh run view <run-id>`.
    Criterion: everything green **or a formally documented exception** (Medium/Low,
    coverage — Critical/High never). "Not executed" never becomes approved
-   (CLAUDE.md §4).
+   (CLAUDE.md §5).
    - Green → `faber/scripts/gate-set.sh TASK-XXX G5 approved --by cto --evidence "evidence/<NN>-<slug>.log"`
    - Red → regress with a reason (`in-development`) and go back to step 1.
+   Fast lane: no subagents. The CTO runs the same scripts through `evidence.sh`
+   (the branch CI or Sonar; E2E through the `e2e-runner` skill when `ui_impact: true`)
+   and approves G5 with that log; the ACs are already in the G3 test and the review.
 
 7. **Continue to `/faber-validate TASK-XXX`** — G6 belongs to @@FABER_OWNER_NAME@@.
 

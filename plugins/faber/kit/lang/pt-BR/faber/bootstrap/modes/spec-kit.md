@@ -8,16 +8,15 @@ produziu e passa a governar o ciclo daqui em diante.
 
 ## Etapa 1 — Ler o que existe (com evidência)
 
-1. `inventario-speckit` — liste os arquivos do Spec Kit encontrados
+1. `speckit-inventory` — liste os arquivos do Spec Kit encontrados
    (`find . -path ./node_modules -prune -o \( -name constitution.md -o -path '*/specs/*/spec.md' -o -path '*/specs/*/plan.md' -o -path '*/specs/*/tasks.md' \) -print`).
 2. Leia `constitution.md` inteira; leia cada `spec.md`/`plan.md`/`tasks.md`
    **por seção**, sob demanda.
 
 ## Etapa 2 — Constituição → regras da fábrica
 
-- Princípios da constituição que são **regras invioláveis** → `CLAUDE.md §2`
-  (bloco "Regras do projeto", abaixo das regras da fábrica — sem alterar as da
-  fábrica) e `@@FABER_SPECS_DIR@@/global/06-CONVENTIONS.md`.
+- Princípios da constituição que são **regras invioláveis** →
+  `@@FABER_SPECS_DIR@@/global/08-AGENT-PLAYBOOK.md §3` e `06-CONVENTIONS.md`.
 - Princípios de qualidade/testes → `05-TESTING.md` (e, se pedirem cobertura
   bloqueante, registre em `ARQUITETURA §18` como exceção formal a decidir).
 - Princípios de segurança → `03-SECURITY.md §3` (invariantes intocáveis).

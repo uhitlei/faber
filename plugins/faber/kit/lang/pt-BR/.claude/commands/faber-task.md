@@ -30,6 +30,15 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
    Fontes novas atualizam o pacote anterior. Demandas técnicas e incidentes
    mantêm o fluxo proporcional existente quando não há discovery de negócio.
 
+   **Via rápida primeiro** (§14; `feature`, `bug` ou `tech-debt` sem tela, rota,
+   evento ou campo de API novo e sem dúvida de design): escreva `spec.md` curta
+   (objetivo + ACs testáveis) e `refinement.md` só com a análise A (arquivos
+   previstos, abordagem, um exemplo a imitar arquivo:linha), declare `ui_impact`, commite `spec.md` e `refinement.md`
+   na branch da demanda e rode
+   `faber/scripts/lane.sh TASK-XXX fast <arquivos previstos, testes inclusos> --lines <N>`.
+   Aceitou: sem PO, QA, designer e análise B. Recusou: siga abaixo (a spec curta
+   vira o rascunho).
+
    **Spec inicial** (§5, §14):
    - Demanda de **negócio** (`feature`/`design`): invoque o subagente
      `product-owner` — contrato mínimo (tipo + paths das specs de feature
@@ -44,9 +53,9 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
 5. Avance o estado: `faber/scripts/transition.sh TASK-XXX specifying`
 6. Se o tipo for `bug`: **não** avance sem reprodução registrada com evidência
    (template). Se `incident`: use o fluxo rápido (§14) com o Owner síncrono.
-7. **Reporte** a @@FABER_OWNER_NAME@@: TASK-XXX, link da issue, branch,
-   pasta, tipo e as dúvidas abertas que precisam dele (agrupadas num único
-   bloco — §20).
+7. **Reporte** a @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *Como falar com o Owner*): TASK-XXX, tipo e link da
+   issue em 1 linha, o path da pasta e as dúvidas abertas que precisam dele
+   (agrupadas num único bloco — §20).
 
 ## Encadeamento (FABER_INTERACTION em `faber/config/faber.env`)
 
@@ -54,9 +63,13 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
   humano: consolide a spec (PO ∥ QA ∥ designer) → `transition.sh TASK-XXX
   refinement` → refinamento duplo (análise A sua + `senior-developer` Modo 1 →
   compare, máx. 2 rodadas; `devsecops` Papel 1; `db-guardian` Modo 1 se banco)
-  → declare `ui_impact` no `state.yaml` → se discovery ativo, revise as projeções e execute `requirements-gate.py seal` com a pasta da demanda (skill requirements-readiness) → `gate-set.sh TASK-XXX G2 approved
+  → declare `ui_impact` no `state.yaml` com o Edit (pelo shell o H1 nega) → se discovery ativo, revise as projeções e execute `requirements-gate.py seal` com a pasta da demanda (skill requirements-readiness) → `gate-set.sh TASK-XXX G2 approved
   --by cto` → `transition.sh TASK-XXX ready-for-dev`. Só então pare e peça o
-  **G1** num único batch (DoR, riscos, trade-offs, o que decidir). Dúvida
+  **G1** num único batch (CLAUDE.md §4: DoR em 1 linha, path de `refinement.md`,
+  riscos e trade-offs que pedem decisão). Dúvida
   crítica no caminho → `clarification` e pare (é a exceção que sempre para).
+  Via rápida aceita: `specifying → ready-for-dev` direto (sem `refinement` e sem
+  G2, que o `lane.sh` marcou `not-applicable`) e peça o G1 dizendo "via rápida"
+  e o tamanho previsto (arquivos e linhas).
 - **`step-by-step`**: pare no passo 7 e aguarde o ok de @@FABER_OWNER_NAME@@
   para cada fase seguinte (spec → refinamento → G1).

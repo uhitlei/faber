@@ -29,8 +29,9 @@ The type is already classified as `spike` (§14) — a timeboxed investigation,
 7. **Child demands:** whatever the spike recommends implementing becomes one or
    more new demands through `/faber-task`, with `related_to: TASK-XXX` — **never**
    implement it here.
-8. **Report** to @@FABER_OWNER_NAME@@: TASK-XXX, the mini-ADR (the decision) and
-   the proposed child demands (a single block — §20).
+8. **Report** to @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *How to talk to the Owner*): the mini-ADR's decision
+   in 1 line, the path of `decisions.md` and the proposed child demands for them
+   to decide on (a single block — §20).
 
 ## Chaining (FABER_INTERACTION)
 

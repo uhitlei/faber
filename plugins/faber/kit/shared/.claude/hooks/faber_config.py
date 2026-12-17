@@ -5,9 +5,12 @@ comentários e linhas vazias; remove comentário inline após o valor quotado.
 Nunca faz `source` (sem execução de shell). Defaults idênticos aos de
 faber/scripts/lib/config.sh — manter os dois em sincronia.
 """
+import json
 import os
 import re
 import subprocess
+import sys
+from datetime import datetime
 
 DEFAULTS = {
     "FABER_PROJECT": "Projeto",
@@ -45,7 +48,16 @@ DEFAULTS = {
     "FABER_LOCAL_ENV": "off",
     "FABER_DESIGN_SYSTEM": "off",
     "FABER_DASHBOARD": "off",
+    "FABER_GUARDS_BLOCK": "",
 }
+
+# Configuração de lint (pelo nome do arquivo). Build e
+# teste (pyproject.toml, tsconfig, vite, jest, playwright) ficam de fora de propósito.
+LINT_CFG = re.compile(
+    r"^(\.(eslintrc|prettierrc|stylelintrc|markdownlintrc)(\.[\w-]+)*(\.(c|m)?js|\.jsonc?|\.ya?ml|\.toml)?"
+    r"|(eslint|prettier|stylelint|commitlint|oxlint)\.config(\.[\w-]+)*\.(c|m)?[jt]s"
+    r"|\.(eslint|prettier|stylelint|markdownlint)ignore|\.?biome\.jsonc?|\.?ruff\.toml|\.shellcheckrc"
+    r"|\.golangci\.ya?ml|\.rubocop\.yml|\.swiftlint\.yml|phpcs\.xml(\.dist)?|\.flake8|\.pylintrc)$", re.I)
 
 _LINHA = re.compile(r'^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*)$')
 
@@ -142,3 +154,27 @@ def branches_protegidas(cfg):
             nomes.update({b, b.lower(), b.capitalize()})
     nomes.update({"main", "master"})
     return sorted(nomes)
+
+
+def bloqueia(cfg, slug):
+    """O slug já bloqueia (está em FABER_GUARDS_BLOCK); fora da lista, só avisa."""
+    return slug in lista(cfg, "FABER_GUARDS_BLOCK")
+
+
+def avisa(cwd, slug, msg):
+    """Libera a ação com AVISO[slug]: o modelo vê (additionalContext) e, na branch
+    feature/TASK-N com a pasta da demanda, a linha vai para o log.md dela. Sai com 0."""
+    linha = f"AVISO[{slug}]: {msg}"
+    try:
+        r = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=cwd,
+                           capture_output=True, text=True, timeout=5)
+        m = re.match(r"feature/(TASK-\d+)$", r.stdout.strip())
+        pasta = m and os.path.join(git_root(cwd) or "", "faber", "tasks", m.group(1))
+        if pasta and os.path.isdir(pasta):
+            with open(os.path.join(pasta, "log.md"), "a", encoding="utf-8") as f:
+                f.write(f"- {datetime.now().astimezone().isoformat(timespec='seconds')} {linha}\n")
+    except Exception:
+        pass
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                             "additionalContext": linha}}))
+    sys.exit(0)

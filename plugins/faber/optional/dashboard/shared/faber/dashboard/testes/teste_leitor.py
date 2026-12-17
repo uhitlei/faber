@@ -134,6 +134,25 @@ class TesteLerState(unittest.TestCase):
         self.assertEqual(len(c["historico"]), 1)
         self.assertEqual(leitor.agente_atuante(c), "senior-developer")
 
+    def test_le_a_instancia_como_o_template_a_define(self):
+        """As chaves lidas (e as das fixtures) são as do state.template.yaml,
+        de onde o new-task.sh copia a instância — não chaves só do teste."""
+        import yaml
+
+        tpl = yaml.safe_load(leitor.TEMPLATE_PADRAO.read_text(encoding="utf-8"))
+        tpl.pop("_schema")
+        self.assertLessEqual(set(yaml.safe_load(STATE_BOM)), set(tpl))
+        self.assertLessEqual(set(yaml.safe_load(state())), set(tpl))
+        c = leitor.ler_state(yaml.safe_dump(tpl), ESQUEMA, "TASK-7")
+        self.assertTrue(c["valido"])
+        self.assertEqual((c["demanda"], c["tipo"], c["estado"]), ("TASK-000", "feature", "intake"))
+        self.assertTrue(c["tipo_valido"])
+        d = leitor.montar_demanda("TASK-7", [c], ESQUEMA)
+        self.assertEqual(d["coluna"], "Backlog")
+        self.assertEqual(d["gate_corrente"], "G1")
+        self.assertEqual([g["status"] for g in d["gates_lista"]], ["pending"] * 9)
+        self.assertTrue(all(g["nome"] for g in d["gates_lista"]))
+
     def test_arquivo_vazio(self):
         c = self.ler("")
         self.assertFalse(c["valido"])
@@ -329,20 +348,29 @@ class TesteFonteQueFalha(unittest.TestCase):
                             p["falhas"])
 
 
-class TesteReusoDoMonitor(unittest.TestCase):
-    """monitor.py ausente tem que virar mensagem útil, não erro cru."""
+class TesteFilaOwner(unittest.TestCase):
+    """Fila do Owner por ESTADO, não por "primeiro gate pendente" (D-1)."""
 
-    def test_carrega_o_monitor_de_verdade(self):
-        modulo = leitor._carregar_monitor(leitor._AQUI.parent / "scripts" / "monitor.py")
-        self.assertTrue(modulo.GATES_ORDEM)
+    CASOS = [
+        ("ready-for-dev", "G1", "pending", "G1"),
+        ("my-review", "G6", "pending", "G6"),
+        ("pr-open", "G8", "pending", "G8"),
+        ("refinement", "G1", "pending", None),  # G1 pendente, mas não é a vez do Owner
+        ("in-development", "G4", "pending", None),
+        ("blocked", "G6", "pending", None),
+        ("pr-open", "G8", "approved", None),
+        ("ready-for-dev", "G1", "rejected", None),
+    ]
 
-    def test_arquivo_ausente_diz_o_que_falta_e_onde(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            faltando = Path(tmp) / "monitor.py"
-            with self.assertRaises(ImportError) as ctx:
-                leitor._carregar_monitor(faltando)
-        self.assertIn(str(faltando), str(ctx.exception))
-        self.assertIn("monitor.py", str(ctx.exception))
+    def test_tabela(self):
+        for estado, gate, status, esperado in self.CASOS:
+            demanda = {"state": estado, "gates": {gate: {"status": status}}}
+            with self.subTest(estado=estado, gate=gate, status=status):
+                self.assertEqual(leitor.aguarda_owner(demanda), esperado)
+
+    def test_numero_tarefa(self):
+        self.assertEqual(leitor.numero_tarefa("TASK-12"), 12)
+        self.assertIsNone(leitor.numero_tarefa("TASK-x"))
 
 
 class TesteCaminhoNaoASCII(unittest.TestCase):

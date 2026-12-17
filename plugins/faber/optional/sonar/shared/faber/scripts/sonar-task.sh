@@ -34,7 +34,7 @@
 # Nenhum valor é impresso, em nenhum caminho de código.
 #
 # FALHA FECHADO (lição da TASK-114): qualquer erro — token, rede, testes,
-# scanner, processamento no servidor — encerra com exit != 0 e MOTIVO explícito.
+# scanner, processamento no servidor — encerra com exit != 0 e REASON explícito.
 # Sucesso significa "análise publicada e processada", nunca "o comando rodou".
 #
 # Exit codes:
@@ -53,7 +53,7 @@ faber_require_install
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAIZ="$(cd "$DIR/../.." && pwd)"          # raiz do worktree em uso
 
-falha() { echo "RESULTADO=falha"; echo "REASON=$1"; exit "$2"; }
+falha() { echo "RESULT=failed"; echo "REASON=$1"; exit "$2"; }
 uso() {
   echo "uso: sonar-task.sh <TASK-XXX> [--branch <nome>] [--no-coverage]"
   echo "     sonar-task.sh delete <TASK-XXX>"
@@ -156,8 +156,8 @@ if [ "$ACAO" = "delete" ]; then
     || falha "API do Sonar inacessível (host de SONAR_HOST_URL)" 3
   code="${raw##*$'\n'}"
   case "$code" in
-    2*)  echo "PROJECT=$PROJ"; echo "RESULTADO=apagado"; exit 0 ;;
-    404) echo "PROJECT=$PROJ"; echo "RESULTADO=inexistente (nada a apagar)"; exit 0 ;;
+    2*)  echo "PROJECT=$PROJ"; echo "RESULT=deleted"; exit 0 ;;
+    404) echo "PROJECT=$PROJ"; echo "RESULT=absent (nada a apagar)"; exit 0 ;;
     401|403) falha "sem permissão para apagar '$PROJ' (HTTP $code) — o token precisa de 'Administer' no projeto" 3 ;;
     *)   falha "falha ao apagar '$PROJ' (HTTP $code)" 3 ;;
   esac
@@ -287,6 +287,6 @@ echo "BRANCH=$BRANCH"
 echo "REVISION=$REV"
 echo "VERSION=$CARIMBO"
 echo "SCANNER=$SCANNER_PKG"
-echo "RESULTADO=publicado"
-echo "PROXIMO=faber/scripts/sonar-gate.sh --project $PROJ --branch $BRANCH"
+echo "RESULT=published"
+echo "NEXT=faber/scripts/sonar-gate.sh --project $PROJ --branch $BRANCH"
 exit 0

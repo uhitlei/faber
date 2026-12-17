@@ -3,7 +3,7 @@
 # sonar-gate.sh — consulta o Sonar e imprime um veredito parseável (zero LLM)
 # para o G5. ARQUITETURA §11 (Skill sonar-gate), §18-G5 (Critical/High JAMAIS
 # excepcionável), P2 (SONAR_TOKEN por NOME). §15: indisponível = "não
-# executado", jamais inferido — com MOTIVO preciso, nunca genérico.
+# executado", jamais inferido — com REASON preciso, nunca genérico.
 #
 # Decisões de desenho (aprendidas no projeto de origem):
 #
@@ -17,7 +17,7 @@
 #  2. `QG=OK` como condição de aprovação era armadilha. O Quality Gate herda
 #     `new_security_hotspots_reviewed=100` com 33 hotspots por revisar e
 #     `new_violations>0` sobre um New Code Period indefinido: mesmo zerando
-#     Critical/High o veredito sairia `reprovado` para sempre, por motivo que
+#     Critical/High o veredito sairia `rejected` para sempre, por motivo que
 #     NÃO é o que foi pedido. Decisão: o status do QG passa a ser
 #     INFORMATIVO no veredito; o bloqueio é só por Critical/High.
 #  3. Alvo fixo no projeto do trunk + `branch=`. O servidor é Community Edition (sem
@@ -77,11 +77,11 @@
 #
 # Env exigido (por NOME, nunca versionado): SONAR_TOKEN, SONAR_HOST_URL.
 # NUNCA imprime o token. Saída = linhas CHAVE=VALOR + exit code:
-#   0  aprovado       zero Critical/High (ou, com catraca, nenhuma issue nova)
-#   2  reprovado      há Critical/High acima do permitido (não excepcionável)
+#   0  approved       zero Critical/High (ou, com catraca, nenhuma issue nova)
+#   2  rejected       há Critical/High acima do permitido (não excepcionável)
 #   3  not-executed  token/host/rede/jq ausentes, projeto ou branch SEM
 #                     análise, análise de outro commit, dado inconsistente —
-#                     sempre com MOTIVO específico. Ausência de dado NUNCA é
+#                     sempre com REASON específico. Ausência de dado NUNCA é
 #                     aprovação.
 # =============================================================================
 set -u
@@ -133,7 +133,7 @@ HOST="${SONAR_HOST_URL%/}"      # remove barra final se houver
 Q_BRANCH=""; [ "$MODE" = "branch" ] && Q_BRANCH="&branch=$BRANCH"
 
 # call_api <path> — faz a chamada, separa corpo (BODY) e código HTTP (CODE) e
-# trata TODA falha como "não executado" com MOTIVO específico. O token vai por
+# trata TODA falha como "não executado" com REASON específico. O token vai por
 # basic auth (-u "token:") e nunca é impresso; stderr descartado. Chamada DIRETA
 # (não em $(...)) para os globais BODY/CODE sobreviverem — e, principalmente,
 # para que `nao_executado` encerre o SCRIPT: dentro de uma substituição de
@@ -315,7 +315,7 @@ if [ -n "$BASELINE" ]; then
   conta "$BASELINE" "" "base"
   echo "BASELINE_PROJECT=$BASELINE"
   echo "BASELINE_CRITICAL_LEGACY=$C_LEG"
-  echo "BASELINE_HIGH_IMPACTO=$C_IMP"
+  echo "BASELINE_HIGH_IMPACT=$C_IMP"
   echo "BASELINE_CRITICAL_HIGH=$C_UNI"
 
   LC_ALL=C comm -23 "$TMPD/proj.ids" "$TMPD/base.ids" > "$TMPD/novas.ids" \
@@ -333,13 +333,13 @@ if [ -n "$BASELINE" ]; then
       echo "NEW=$id $det"
     done < <(head -50 "$TMPD/novas.ids")
     [ "$NOVAS" -gt 50 ] && echo "NEW=... (${NOVAS} no total; 50 listadas)"
-    echo "RATCHET=issue-nova"
+    echo "RATCHET=new-issue"
     echo "REASON=$NOVAS issue(s) Critical/High existem em '$PROJ' e NÃO existem no baseline '$BASELINE' — a demanda introduziu dívida nova (D-3/§18-G5: não excepcionável). Identidade = regra|caminho|hash da linha"
     echo "VERDICT=rejected"; exit 2
   fi
 
   if [ "$P_UNI" -eq 0 ]; then echo "RATCHET=zero"; else
-    echo "RATCHET=sem-novas ($P_UNI herdada(s) do baseline, 0 nova(s))"
+    echo "RATCHET=no-new ($P_UNI herdada(s) do baseline, 0 nova(s))"
     echo "REASON=dívida herdada de $P_UNI Critical/High, toda ela já presente no baseline '$BASELINE' — aprovado pela catraca (D-3); a meta continua sendo zero"
   fi
   echo "VERDICT=approved"; exit 0

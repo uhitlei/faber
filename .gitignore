@@ -8,8 +8,8 @@ __pycache__/
 venv/
 
 # Faber dashboard (optional module)
-plugins/faber/kit/faber/dashboard/.venv/
-plugins/faber/kit/faber/dashboard/dados/
+plugins/faber/optional/dashboard/shared/faber/dashboard/.venv/
+plugins/faber/optional/dashboard/shared/faber/dashboard/dados/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
