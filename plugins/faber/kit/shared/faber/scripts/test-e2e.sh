@@ -327,6 +327,11 @@ done; wait
 nns=$(ls "$W/ev20/evidence" | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p' | sort -u | wc -l | tr -d ' ')
 { [ "$nns" = 20 ] && [ "$(ls "$W/ev20/evidence" | wc -l | tr -d ' ')" = 20 ]; } \
   && ok "evidence.sh: 20 chamadas simultâneas dão 20 NN diferentes" || bad "evidence.sh: NN atômico" "$(ls "$W/ev20/evidence" | tr '\n' ' ')"
+# leitura velha da pasta (ls que não vê os logs): o NN continua sem repetir
+mkdir -p "$W/evls" "$W/lsvelho"; printf '#!/bin/sh\nexit 0\n' > "$W/lsvelho/ls"; chmod +x "$W/lsvelho/ls"
+for i in a b c; do PATH="$W/lsvelho:$PATH" "$SH" $S/evidence.sh "$W/evls" "$i" -- true >/dev/null 2>&1; done
+L=$(ls "$W/evls/evidence" | tr '\n' ' ')
+[ "$L" = "01-a.log 02-b.log 03-c.log " ] && ok "evidence.sh: leitura velha da pasta não repete NN" || bad "evidence.sh: leitura velha" "$L"
 mkdir -p "$W/evk"
 "$SH" $S/evidence.sh "$W/evk" longo -- sleep 2 >/dev/null 2>&1 & P=$!
 sleep 0.5; kill "$P"; wait "$P"; RC=$?

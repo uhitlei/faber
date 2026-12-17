@@ -39,22 +39,19 @@ elif [ -d "$TASKS/$ALVO" ]; then PASTA="$TASKS/$ALVO"
 else echo "ERRO: pasta da demanda não encontrada ($ALVO)"; exit 1; fi
 EV="$PASTA/evidence"; mkdir -p "$EV"
 
-# NN = maior prefixo numérico existente + 1, reservado sob trava (mkdir é
-# atômico): dois agentes em paralelo nunca pegam o mesmo NN. A trava só cobre
-# escolher o número e criar o log vazio; o comando roda fora dela.
-TRAVA="$EV/.nn.lock"; i=0
-until mkdir "$TRAVA" 2>/dev/null; do
-  [ -w "$EV" ] || { echo "ERRO: sem escrita em $EV"; exit 1; }
-  i=$((i+1))
-  # ponytail: trava órfã (processo morto nos milissegundos da reserva) cai após ~10s
-  [ "$i" -ge 100 ] && { rmdir "$TRAVA" 2>/dev/null; i=0; }
-  sleep 0.1
+# NN = maior prefixo numérico + 1, reservado com uma ficha (pasta vazia) por
+# número. mkdir é atômico e a ficha nunca é devolvida: mesmo com leitura velha da
+# pasta, dois agentes em paralelo não pegam o mesmo NN. O git ignora pasta vazia.
+[ -w "$EV" ] || { echo "ERRO: sem escrita em $EV"; exit 1; }
+N=$(ls "$EV" 2>/dev/null | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p' | sort -n | tail -1)
+N=$(( 10#${N:-0} + 1 ))
+until mkdir "$EV/.nn-$N" 2>/dev/null; do
+  [ -d "$EV/.nn-$N" ] || { echo "ERRO: não consegui reservar um número em $EV"; exit 1; }
+  N=$((N+1))
 done
-NN=$(ls "$EV" 2>/dev/null | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p' | sort -n | tail -1)
-NN=$(printf '%02d' $(( 10#${NN:-0} + 1 )))
+NN=$(printf '%02d' "$N")
 LOG="$EV/$NN-$SLUG.log"
 : > "$LOG"
-rmdir "$TRAVA"
 
 INICIO=$(date +%Y-%m-%dT%H:%M:%S%z)
 T0=$SECONDS
