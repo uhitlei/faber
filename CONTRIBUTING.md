@@ -22,11 +22,12 @@ plugins/faber/
   VERSION · profiles/             # version and configuration presets
   kit/                            # the payload written into the user's repo
     shared/                       # code + the machine contract — ONE copy
-      .claude/{settings.json,hooks} · faber/{scripts,config,dashboard}
+      .claude/{settings.json,hooks} · faber/{scripts,config}
       faber/templates/{state.template.yaml,requirements}
     lang/en/ · lang/pt-BR/        # the prose — one copy per language
       CLAUDE.md · .claude/{agents,skills,commands}
       faber/{ARCHITECTURE.md,bootstrap,templates}
+  optional/{sonar,dashboard}/      # opt-in modules (--sonar on, --dashboard on), same shared/ + lang/ tree
 install.sh · bootstrap.sh         # thin entry points, same code path
 bin/faber.js · package.json       # the npx entry point (@uhitlei/faber)
 docs/ · INSTALL.md · README.md    # English, with pt-BR counterparts
@@ -47,13 +48,17 @@ packs, keeping the contract keys byte-identical between them.
 
 ```bash
 cd plugins/faber/kit/shared
-bash .claude/hooks/test-h1-h2.sh            # 82 cases
-bash faber/scripts/test-gate-check.sh       # 43 cases
-bash faber/scripts/test-sonar-gate.sh       # 20 cases
-python3 faber/scripts/test-monitor.py       # 40 cases
+bash .claude/hooks/test-h1-h2.sh            # 783 cases
+bash .claude/hooks/test-hooks-state.sh      # 97 cases: H2 on state.yaml, H4, H5, H6 and H8
+bash faber/scripts/test-gate-check.sh       # 102 cases
+bash faber/scripts/test-e2e.sh              # 288 cases: real install, real flow
 python3 faber/scripts/test-requirements.py  # 21 cases
-cd faber && python3 dashboard/testes/rodar.py   # optional module, needs flask
 ```
+
+The optional modules' suites (`test-sonar-gate.sh`, the dashboard's
+`testes/rodar.py`) run inside `test-e2e.sh`, on a real install with the module
+on. Without `flask` (or `jq`) that case is skipped locally and fails when `CI`
+is set.
 
 Every suite builds throwaway sandboxes. `FABER_SKIP_INSTALL_CHECK=1` is what
 lets them run scripts in a tree that has no `faber/config/faber.env`; do not

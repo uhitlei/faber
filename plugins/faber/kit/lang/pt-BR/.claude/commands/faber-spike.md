@@ -29,8 +29,9 @@ implementação de produção**. Execute nesta ordem:
 7. **Demandas filhas:** o que o spike recomendar implementar vira nova(s)
    demanda(s) via `/faber-task`, com `related_to: TASK-XXX` — **nunca**
    implemente aqui.
-8. **Reporte** a @@FABER_OWNER_NAME@@: TASK-XXX, o mini-ADR (decisão) e as
-   demandas filhas propostas (um único bloco — §20).
+8. **Reporte** a @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *Como falar com o Owner*): a decisão do mini-ADR em
+   1 linha, o path de `decisions.md` e as demandas filhas propostas para ele
+   decidir (um único bloco — §20).
 
 ## Encadeamento (FABER_INTERACTION)
 

@@ -22,6 +22,7 @@
 ## 4. Padrões obrigatórios
 
 - {{tratamento de erros; logging; validação de entrada; acesso a dados}}
+- Código mínimo: questione se cada requisito precisa existir; o que a plataforma, a biblioteca padrão ou uma dependência já instalada resolve não se escreve; o que cabe em uma linha fica em uma linha; a menor mudança que funciona; toda lógica nova deixa 1 teste mínimo; atalho consciente leva comentário `ponytail:` com o limite e quando trocar; em bug, ache todos os chamadores e corrija na causa, uma vez. Nunca simplifique validação de entrada, segurança, acessibilidade nem tratamento de erro que evita perda de dados.
 
 ## 5. Padrões proibidos
 

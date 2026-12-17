@@ -25,9 +25,9 @@
 #      (default: diretório deste script)
 # =============================================================================
 set -u
-export FABER_SONAR_PROJECT_KEY="TRK"   # projeto do trunk usado pelas fixturas
 SRC="${1:-$(cd "$(dirname "$0")" && pwd)}"
 GATE="$SRC/sonar-gate.sh"
+LIB="$SRC/lib/config.sh"; [ -f "$LIB" ] || LIB="$SRC/../../../../../kit/shared/faber/scripts/lib/config.sh"   # na fonte do kit
 [ -f "$GATE" ] || { echo "sonar-gate.sh não encontrado em $SRC"; exit 1; }
 command -v jq >/dev/null 2>&1 || { echo "jq ausente — este teste exige o jq real"; exit 1; }
 
@@ -40,6 +40,8 @@ git init -q -b main
 git config user.email t@t; git config user.name t
 echo x > a.txt; git add -A; git commit -qm base
 HEAD_SHA="$(git rev-parse HEAD)"
+mkdir -p faber/config faber/scripts/lib; cp "$GATE" faber/scripts/; cp "$LIB" faber/scripts/lib/; GATE="$SB/repo/faber/scripts/sonar-gate.sh"
+echo 'FABER_SONAR_PROJECT_KEY="TRK"' > faber/config/faber.env   # projeto do trunk das fixturas
 # N-2: ref REMOTO sem ref local correspondente — é o estado normal de um
 # worktree de demanda (ninguém faz checkout de Develop lá). Só existe
 # refs/remotes/origin/Develop; refs/heads/Develop NÃO existe.
@@ -193,6 +195,10 @@ caso "issue nova com total igual = reprovado"  2 "NEW=ts:S9|src/novo.ts|h9" \
      --project "$P" --branch main --baseline "$B"
 caso "issue nova: contagem impressa"           2 "NEW_VS_BASELINE=1" \
      --project "$P" --branch main --baseline "$B"
+caso "issue nova: RATCHET=new-issue"           2 "RATCHET=new-issue" \
+     --project "$P" --branch main --baseline "$B"
+caso "baseline: chave BASELINE_HIGH_IMPACT"    2 "BASELINE_HIGH_IMPACT=2" \
+     --project "$P" --branch main --baseline "$B"
 
 # ── 7b. Issue que SAIU do projeto (só herdadas) aprova ──────────────────────
 novo_cenario sonovas; analises "$P" "$HEAD_SHA"; analises "$B" "irrelevante"
@@ -200,7 +206,7 @@ issues "$P" leg auto "ts:S1,src/a.ts,h1,k1"
 issues "$P" imp auto "ts:S1,src/a.ts,h1,k1"
 issues "$B" leg auto "ts:S1,src/a.ts,h1,b1" "ts:S7,src/velho.ts,h7,b7"
 issues "$B" imp auto "ts:S1,src/a.ts,h1,b1" "ts:S7,src/velho.ts,h7,b7"
-caso "só dívida herdada = aprovado pela catraca" 0 "RATCHET=sem-novas" \
+caso "só dívida herdada = aprovado pela catraca" 0 "RATCHET=no-new" \
      --project "$P" --branch main --baseline "$B"
 
 # ── 8. Tudo limpo ───────────────────────────────────────────────────────────

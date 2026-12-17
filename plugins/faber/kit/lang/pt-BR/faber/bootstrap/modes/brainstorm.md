@@ -17,7 +17,7 @@ continua como o modo `prd`.
 
 ## Etapa 1 — Ler o guia e o brainstorm (com evidência)
 
-1. `inventario-brainstorm` — liste os arquivos de entrada e o guia em uso.
+1. `brainstorm-inventory` — liste os arquivos de entrada e o guia em uso.
 2. Leia **`faber/templates/prd-brd-guide.md` inteiro** — é o guia do Owner
    (ou o padrão do kit, se ele não trouxe o seu). **Ele manda** na estrutura,
    seções, critérios de completude e tom do PRD/BRD. Os templates
@@ -35,7 +35,7 @@ continua como o modo `prd`.
   `PERGUNTAS.md`), nunca suposição — métricas, prazos e custos inventados são
   proibidos ("a definir" é a resposta honesta).
 - Confira os **critérios de completude** do guia antes de entregar.
-- Evidência: `faber/scripts/evidence.sh faber/bootstrap prd-completo --
+- Evidência: `faber/scripts/evidence.sh faber/bootstrap prd-complete --
   bash -c "! grep -qF '{{' docs/PRD.md docs/BRD.md && echo ok"`.
 
 ## Etapa 3 — PARADA OBRIGATÓRIA: aprovação do PRD/BRD

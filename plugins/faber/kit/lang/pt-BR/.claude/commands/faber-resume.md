@@ -7,7 +7,7 @@ argument-hint: TASK-XXX
 
 Demanda: **$ARGUMENTS**
 
-Sessões são descartáveis; a fonte de verdade é o disco (CLAUDE.md §4).
+Sessões são descartáveis; a fonte de verdade é o disco (CLAUDE.md §5).
 Nunca confie na memória de sessões anteriores: **o que não está em disco não
 aconteceu**.
 
@@ -34,11 +34,11 @@ aconteceu**.
    retomar desenvolvimento; mudanças exigem reconciliar e renovar aprovação.
 2. Sincronize as projeções: `faber/scripts/board.sh status <issue#>` e
    `gh issue view <issue#> --comments` (últimos comentários) — se `FABER_GH=on`.
-3. Se `state: blocked`: reporte `bloqueio.motivo` e o que falta para sanar;
-   o retorno é sempre para `bloqueio.estado_origem` (§6.2).
-4. Resuma para @@FABER_OWNER_NAME@@ em ≤ 10 linhas: onde a demanda está, o que
-   já foi validado (com as evidências existentes), qual o próximo passo do fluxo
-   (§5/§6.2) e o que depende dele.
+3. Se `state: blocked`: reporte `blocking.reason` e o que falta para sanar;
+   o retorno é sempre para `blocking.previous_state` (§6.2).
+4. Informe a @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *Como falar com o Owner*): onde a demanda está e o
+   próximo passo do fluxo (§5/§6.2) em 1 linha, o path do handoff mais recente
+   e a decisão que depende dele, se houver.
 5. **Continue** a partir do próximo passo — sem refazer trabalho já
    evidenciado; respeite o anti-loop (§15: máx. 2 invocações do mesmo
    subagente com o mesmo input; conte pelas `invocations` do state.yaml). Em

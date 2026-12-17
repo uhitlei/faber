@@ -6,8 +6,8 @@
 # Guarda de recência: se o commit FALHOU (nada staged, hook negou…),
 # `git log -1` devolveria o commit ANTERIOR — que pode ser um merge commit
 # legítimo fora do padrão — e o hook bloquearia por engano. Só validamos
-# commit criado nos últimos 60s. (--amend segue pulado: é a via de correção
-# indicada no reason; tradeoff documentado — amend ruim é pego no review.)
+# commit criado nos últimos 60s. O --amend também é validado: é a correção
+# que o reason indica, e o commit emendado nasce com data de commit nova.
 TMP=$(mktemp) || exit 0
 trap 'rm -f "$TMP"' EXIT
 cat > "$TMP"
@@ -21,7 +21,7 @@ except Exception:
 if data.get("tool_name") != "Bash":
     sys.exit(0)
 cmd = (data.get("tool_input") or {}).get("command") or ""
-if not re.search(r"\bgit\b[^\n]*\bcommit\b", cmd) or "--amend" in cmd:
+if not re.search(r"\bgit\b[^\n]*\bcommit\b", cmd):
     sys.exit(0)
 cwd = data.get("cwd") or os.getcwd()
 

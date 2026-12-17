@@ -68,6 +68,7 @@ them on the user's behalf:
 | GitHub issues for task IDs | `on` when `gh` is authenticated |
 | Canonical specs folder | `specs` |
 | Local Kanban dashboard (Flask, optional) | `off` |
+| Sonar static analysis at G5 (optional module; needs `SONAR_TOKEN`/`SONAR_HOST_URL`) | `off` |
 
 The interaction mode and the language are the two questions the installer
 refuses to answer by itself. Ask them explicitly.
@@ -82,7 +83,7 @@ bash "$ROOT/install.sh" . --yes \
   --lang <en|pt-BR> \
   --project "<name>" --owner-name "<Full Name>" --owner <slug> \
   --main <branch> --trunk <branch> \
-  --gh <on|off> --specs-dir <dir> --dashboard <on|off> \
+  --gh <on|off> --specs-dir <dir> --dashboard <on|off> --sonar <on|off> \
   [--mode <mode>] [--profile <profile>] [--prd-guide <file.md>]
 ```
 
@@ -97,10 +98,11 @@ command for the user to run — pass that on rather than committing yourself.
 
 ```bash
 bash .claude/hooks/test-h1-h2.sh | tail -1
+bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 ```
 
-Both must report `0 falha(s)`. If either fails, say so with the output — do
+All three must report `0 falha(s)`. If any fails, say so with the output — do
 not describe the install as successful.
 
 ## 6. Hand over
@@ -108,7 +110,7 @@ not describe the install as successful.
 Tell the user, in their language:
 
 1. Restart Claude Code (or run `/reload-plugins`) so the 12 `faber-*` commands,
-   9 agents and 10 skills that were just written into `.claude/` are loaded.
+   9 agents and 9 skills (10 with `--sonar on`) that were just written into `.claude/` are loaded.
 2. Run `/faber-init` — the bootstrap that reads the detected context and
    generates specs, architecture and backlog.
 3. Merge the `faber/bootstrap` PR into the integration branch. That merge is

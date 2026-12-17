@@ -19,21 +19,29 @@ iniciativa própria; se este comando foi digitado, foi o Owner quem aprovou.
 3. Destrave a transição do fluxo (§5/§6.2):
    - **G1** → `faber/scripts/transition.sh TASK-XXX in-development`
    - **G6** → `faber/scripts/transition.sh TASK-XXX ready-for-pr`
-   - **G8** (merge já feito pelo Owner no GitHub) → consolidação final:
-     invoque o `doc-writer` (Skill `spec-sync`) para consolidar
-     `@@FABER_SPECS_DIR@@/` a partir do trunk já mergeado — as mudanças de
-     documentação vão numa branch `docs/TASK-XXX-specs` e viram uma PR de
-     fechamento, porque `@@FABER_TRUNK@@` não recebe push direto (H1). Depois
+   - **G8** (merge já feito pelo Owner no GitHub) → consolidação final numa
+     branch `docs/TASK-XXX-specs`, que vira a PR de fechamento (`@@FABER_TRUNK@@`
+     não recebe push direto, H1). **Antes do passo 2**, no worktree da demanda:
+     `git fetch origin @@FABER_TRUNK@@ && git switch -c docs/TASK-XXX-specs && git merge --no-edit origin/@@FABER_TRUNK@@`
+     — sai da feature, que guarda o commit do `pr-open`; commit feito na
+     `feature/TASK-XXX` depois do merge nunca chega ao trunk. Nessa branch:
+     registre o G8 (passo 2); invoque o `doc-writer` (Skill `spec-sync`);
+     commite o que ele deixou na pasta da demanda, se houver:
+     `git add faber/tasks/TASK-XXX && git commit -m "docs(TASK-XXX): handoff and evidence"`;
      registre `gate-set.sh TASK-XXX G9 approved --by cto` e
-     `transition.sh TASK-XXX done`.
+     `transition.sh TASK-XXX done`; `git push -u origin docs/TASK-XXX-specs` e
+     abra a PR para `@@FABER_TRUNK@@`. Handoff com `convention-proposal:` → cite
+     a regra no corpo da PR: o merge do Owner é a aprovação (recusada →
+     `git revert` do commit da proposta).
      **Faxina obrigatória ao entrar em `done`:**
-     `faber/scripts/worktree.sh clean TASK-XXX` — fecha o worktree e
-     **apaga a branch da demanda**, local e remota. Fail-closed: recusa se a
-     branch não estiver mergeada no trunk (exit 2). Se `FABER_SONAR=on`,
+     `faber/scripts/worktree.sh clean TASK-XXX` — fecha o worktree e **apaga a
+     `feature/TASK-XXX`**, local e remota. Fail-closed (exit 2): recusa se a
+     remota tiver commit fora do trunk (sem o merge do G8) ou a local, fora do
+     trunk e da `docs/TASK-XXX-specs` local. Se `FABER_SONAR=on`,
      apague também o espelho: `faber/scripts/sonar-task.sh delete TASK-XXX`.
 4. Se o `gate-check` bloquear a transição, **não force**: reporte as
    pendências listadas e resolva-as primeiro.
-5. Reporte o novo estado e a próxima ação do fluxo.
+5. Reporte o novo estado e a próxima ação do fluxo (CLAUDE.md §4, *Como falar com o Owner*).
 
 ## Encadeamento (FABER_INTERACTION)
 

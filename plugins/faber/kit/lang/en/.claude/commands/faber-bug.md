@@ -22,18 +22,25 @@ order (the mechanics belong to the scripts, never to hand):
    `clarification` with the Owner — do not advance in the dark (§6.2).
 4. **Reduced spec:** invoke the `spec-task` skill (template `spec-bug`): §1 the
    reproduction (with the path to the evidence), §2 expected × observed, §3 root
-   cause, §4 the fix, §5 **a regression test that fails before and passes after**.
+   cause (before editing, find **all** the callers of the function; fix it at
+   the cause, once), §4 the fix, §5 **a regression test that fails before and passes after**.
    Do not pad it. Commit the draft on the demand's branch.
 5. Advance the state: `faber/scripts/transition.sh TASK-XXX specifying`
 6. **The bug flow** (§14): the PO is **skipped** — the CTO or the developer
    specifies; then `senior-developer` → `qa` → `code-reviewer`. QA is
    proportional to the impact.
-7. **Report** to @@FABER_OWNER_NAME@@: TASK-XXX, the issue link, the branch, the
-   reproduction evidence and the open questions (a single block — §20).
+   **Fast lane** (the criterion in `/faber-task` step 4): with the red `repro`
+   recorded in step 3, a `refinement.md` with analysis A only (with an example to imitate, file:line), committed, and
+   `faber/scripts/lane.sh TASK-XXX fast <files, regression test included> --lines <N>`;
+   accepted → no analysis B and no `qa` agent.
+7. **Report** to @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *How to talk to the Owner*): TASK-XXX + the issue
+   link in 1 line, the path of the reproduction evidence and the open questions
+   that need a decision (a single block — §20).
 
 ## Chaining (FABER_INTERACTION)
 
 - **`gates`**: after step 7, carry on alone — a lean refinement (root cause +
-  fix + the likely files; `ui_impact` declared) → G2 → `ready-for-dev` — and stop
-  asking for **G1** in a single batch.
+  fix + the likely files; `ui_impact` declared with Edit; H1 denies it from the shell) → G2 → `ready-for-dev` — and stop
+  asking for **G1** in a single batch (CLAUDE.md §4). Fast lane accepted:
+  `specifying → ready-for-dev` directly and G1 saying "fast lane" and the expected size.
 - **`step-by-step`**: stop at step 7 and wait for an ok before each phase.

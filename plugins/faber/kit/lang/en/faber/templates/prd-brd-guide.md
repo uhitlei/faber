@@ -28,7 +28,7 @@
 2. **Problem and opportunity** — the pains observed (cite the brainstorm), the
    context, the cost of not doing it.
 3. **Audience and personas** — who uses it, in what context, how often.
-4. **Goals and success metrics** — a table of goal × metric × target × deadline.
+4. **Goals and success metrics** — a verifiable hypothesis (we believe X solves Y for Z; we will know when M) plus a table of goal × metric × target × deadline.
 5. **MVP scope** — what goes into the first delivery (a numbered list).
 6. **Out of scope** — what explicitly does NOT go in now (and why).
 7. **Functional requirements** — `RF-NN`, one per line, each with a testable
@@ -38,8 +38,8 @@
 9. **Main journeys** — 2–5 end-to-end flows in numbered steps.
 10. **Dependencies, risks and assumptions** — a table with the mitigation and
     the owner.
-11. **High-level roadmap** — phases and milestones (no invented dates: "to be
-    defined" when there are none).
+11. **High-level roadmap** — phases and milestones, each phase with the phase(s)
+    it depends on (no invented dates: "to be defined" when there are none).
 12. **Open questions** — everything the brainstorm does not answer; each with
     who decides.
 13. **Traceability** — a table of `RF/RNF × the brainstorm excerpt` (a short
@@ -65,5 +65,6 @@
 - [ ] Every section present (or a justified "not applicable").
 - [ ] Every RF/RNF with an acceptance criterion and a traceability line.
 - [ ] No invented metric, deadline or cost — absence is declared.
+- [ ] Hypothesis with a measurable outcome and every phase with its dependency declared (`—` if none).
 - [ ] Open questions listed and addressed to whoever decides.
 - [ ] Language: the one set by `FABER_LANG`.

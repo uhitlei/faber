@@ -122,7 +122,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .estado-blocked, .estado-cancelled { color: var(--vermelho); border-color: var(--vermelho); }
 .estado-clarification { color: var(--amarelo); border-color: var(--amarelo); }
 .estado-in-development, .estado-developed { color: var(--azul); border-color: var(--azul); }
-.estado-minha-avaliacao, .estado-ready-for-pr, .estado-pr-open { color: var(--roxo); border-color: var(--roxo); }
+.estado-my-review, .estado-ready-for-pr, .estado-pr-open { color: var(--roxo); border-color: var(--roxo); }
 
 /* RN-5/RN-6: destaque de quem precisa de atuação ou está travado */
 .destaque-clarification { border-left-color: var(--amarelo); background: #241f10; }
@@ -153,10 +153,10 @@ th { color: var(--fraco); font-weight: 600; font-size: 11px; text-transform: upp
 .copias .vencedora { background: #12241a; }
 .copias .origem { color: var(--fraco); font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
 .status { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--borda); }
-.status-aprovado { color: var(--verde); border-color: var(--verde); }
-.status-pendente { color: var(--fraco); }
-.status-reprovado { color: var(--vermelho); border-color: var(--vermelho); }
-.status-nao-aplicavel { color: #57606a; }
+.status-approved { color: var(--verde); border-color: var(--verde); }
+.status-pending { color: var(--fraco); }
+.status-rejected { color: var(--vermelho); border-color: var(--vermelho); }
+.status-not-applicable { color: #57606a; }
 
 /* ── rodapé ───────────────────────────────────────────────────────────── */
 .rodape {

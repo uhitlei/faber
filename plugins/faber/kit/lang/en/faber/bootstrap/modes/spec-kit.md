@@ -15,9 +15,8 @@ what it produced and governs the cycle from here on.
 
 ## Step 2 — The constitution → the factory's rules
 
-- Principles from the constitution that are **inviolable rules** → `CLAUDE.md §2`
-  (the "project rules" block, below the factory's own rules — without altering
-  the factory's) and `@@FABER_SPECS_DIR@@/global/06-CONVENTIONS.md`.
+- Principles from the constitution that are **inviolable rules** →
+  `@@FABER_SPECS_DIR@@/global/08-AGENT-PLAYBOOK.md §3` and `06-CONVENTIONS.md`.
 - Quality and testing principles → `05-TESTING.md` (and, if they demand blocking
   coverage, record it in `ARCHITECTURE §18` as a formal exception to be decided).
 - Security principles → `03-SECURITY.md §3` (the untouchable invariants).

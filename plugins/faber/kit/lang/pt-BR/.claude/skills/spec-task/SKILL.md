@@ -6,11 +6,11 @@ description: Seleciona e preenche o template de spec proporcional ao tipo da dem
 # spec-task — templates proporcionais por tipo
 
 Fonte: `faber/ARCHITECTURE.md` §11 (Skill), §14 (tipos), §18 (DoR do G1).
-Templates em `faber/templates/`. Idioma: PT-BR (P6).
+Templates em `faber/templates/`. Idioma: `FABER_LANG` (P6).
 
 ## Seleção do template (tipo → arquivo)
 
-| Tipo (slug do `_schema.tipos`) | Template |
+| Tipo (slug do `_schema.types`) | Template |
 |---|---|
 | feature | `spec-feature.template.md` |
 | design | `spec-feature.template.md` |
@@ -44,4 +44,4 @@ sem exploit em issue pública; `database` com db-guardian desde o refinamento;
    @@FABER_OWNER_NAME@@; parar é sempre preferível a avançar com dúvida
    (§6.2). O PO nunca inventa regra de negócio.
 7. A spec é viva: mudanças durante refinamento/desenvolvimento são editadas
-   na própria `spec.md` com registro no `history`/`decisions.md` da demanda.
+   na própria `spec.md` com registro no `decisions.md` da demanda.

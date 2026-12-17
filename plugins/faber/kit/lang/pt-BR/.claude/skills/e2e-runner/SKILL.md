@@ -9,7 +9,7 @@ Fonte: `@@FABER_SPECS_DIR@@/global/05-TESTING.md` (suíte, runner, comandos e
 padrões de estabilidade) e a pasta de testes E2E do projeto. Usada pelo QA (§7,
 §11) na validação. Módulo `FABER_E2E` em `faber/config/faber.env` (o G5
 exige E2E executado quando `FABER_E2E=on` e a demanda tem impacto em UI).
-Idioma: PT-BR (P6).
+Idioma: `FABER_LANG` (P6).
 
 ## Suíte e comandos reais (não invente flags)
 

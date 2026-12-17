@@ -22,6 +22,7 @@
 ## 4. Mandatory patterns
 
 - {{error handling; logging; input validation; data access}}
+- Minimum code: question whether each requirement needs to exist; what the platform, the standard library or an already-installed dependency solves is not written; what fits in one line stays one line; the smallest change that works; every piece of new logic leaves 1 minimal test; a deliberate shortcut carries a `ponytail:` comment naming its limit and when to replace it; for a bug, find all the callers and fix it at the cause, once. Never simplify input validation, security, accessibility or error handling that prevents data loss.
 
 ## 5. Forbidden patterns
 

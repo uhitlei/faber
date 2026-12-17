@@ -11,7 +11,7 @@ System declarados em `02-DESIGN-SYSTEM.md`, ex.: classes utilitárias
 `bg-primary`, `text-foreground`, `border-border`). Mecânica determinística:
 `faber/scripts/design-system-check.sh` (zero LLM). Módulo opcional:
 `FABER_DESIGN_SYSTEM=on` em `faber/config/faber.env`; desligado → a Parte 1
-sai como `not-executed` e o parecer se apoia na Parte 2. PT-BR (P6).
+sai como `not-executed` e o parecer se apoia na Parte 2. Idioma: `FABER_LANG` (P6).
 
 ## Parte 1 — automática (grep → evidência)
 
@@ -31,7 +31,7 @@ Saída: `HARDCODE_VIOLATIONS` + `DECLARED_EXCEPTIONS` + `VERDICT`, exit 0/2/3:
 
 | Veredito | Significado | Ação |
 |---|---|---|
-| `conforme` | zero violação, zero exceção | segue |
+| `compliant` | zero violação, zero exceção | segue |
 | `compliant-with-exceptions` | zero violação, mas há exceção **declarada e listada** | **leia as exceções**; cada uma precisa estar justificada em `02-DESIGN-SYSTEM.md` (seção de exceções; ex.: cor de marca de terceiro). Exceção não justificada = reprova |
 | `non-compliant` | há violação | troque por token semântico **antes do G5** |
 | `not-executed` | ferramenta indisponível ou módulo desligado | registre explícito (§15), jamais infira |

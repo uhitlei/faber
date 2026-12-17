@@ -1,4 +1,6 @@
 {
+  "outputStyle": "Concise",
+  "bashOutputMaxChars": 10000,
   "permissions": {
     "allow": [
       "Bash(git status*)",
@@ -102,6 +104,16 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/h7-checkpoint.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/h8-context-cost.sh"
           }
         ]
       }

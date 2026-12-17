@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Testes técnicos com dados sintéticos; não avaliam a análise de reuniões."""
 from pathlib import Path
+import os
 import subprocess
 import shutil
 import sys
@@ -166,9 +167,14 @@ class RequirementsGateTests(unittest.TestCase):
         self.assertEqual(gate("in-development").returncode, 0)
         (self.base / "evidence").mkdir()
         for name in ("lint", "build", "test"):
-            (self.base / "evidence" / f"{name}.log").write_text("fixture")
+            (self.base / "evidence" / f"01-{name}.log").write_text("fixture")
         template["state"] = "in-development"
         save_state()
+        # G3: log feito à mão não vale; só o gravado pelo evidence.sh, com exit 0.
+        self.assertNotEqual(gate("developed").returncode, 0)
+        for name in ("lint", "build", "test"):
+            subprocess.run(["bash", str(HERE / "evidence.sh"), str(self.base), name, "--", "true"],
+                           check=True, capture_output=True, env={**os.environ, "FABER_SKIP_INSTALL_CHECK": "1"})
         self.assertEqual(gate("developed").returncode, 0)
         (self.base / "spec.md").write_text("REQ-001 novo escopo")
         self.assertNotEqual(gate("in-development").returncode, 0)

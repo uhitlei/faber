@@ -21,11 +21,16 @@ example — adapt it to your project's database). Migrations live in
 2. **Start from the template** and fill every `{{...}}`; a section that does not
    apply (e.g. no trigger) is removed **and recorded in the header's analysis**.
 3. **Destructiveness analysis (mandatory, in the header):**
-   - Additive (`create table/index/policy`, `add column nullable`): safe.
+   - Additive (`create table/index/policy`, `add column nullable`): safe,
+     except an index on a table with data, safe only without blocking writes (below).
    - Destructive (`drop`, `alter column type`, `rename`, `delete`, `truncate`,
      `add column not null` with no default): you must detail the data affected,
      the compatibility with the code in production (deployment is not atomic with
      CI) and the mitigation plan. When in doubt → `clarification`.
+   - Dropping/renaming a column or turning on NOT NULL with data: two steps
+     (expand and migrate the data in batches; drop only in a later migration,
+     once the code has migrated). An index on a table with data without
+     blocking writes (Postgres: `CREATE INDEX CONCURRENTLY`, outside a transaction).
 4. **Reverse rollback:** a commented block at the end of the file with the
    commands that undo the change — never executed there; it becomes a corrective
    migration if needed.

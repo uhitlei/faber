@@ -133,29 +133,34 @@ bash "$INSTALLER" /path/to/your/repo --yes \
   --gh on --specs-dir specs --dashboard off
 ```
 
+Optional modules: `--sonar on` copies the SonarQube gate and its skill,
+`--dashboard on` the local dashboard. Both default to `off`.
+
 Useful extras: `--mode <mode>` · `--profile node-web|node-supabase|python|generic`
 · `--prd-guide my-guide.md` (your own PRD/BRD guide) · `--labels` (create the
-`faber` and `estado:*` GitHub labels) · `--force` (overwrite the kit's own
-files; **never** touches `faber/config/faber.env`, `faber/tasks/` or your specs).
+`faber` and `state:*` GitHub labels) · `--force` (overwrite the kit's own
+files; **never** touches `faber/config/faber.env` (except `FABER_LANG` with an
+explicit, different `--lang`), `faber/tasks/` or your specs).
 
 What lands in your repository:
 
 ```text
 CLAUDE.md              # the CTO's constitution (a previous one is preserved as section 9)
 .claude/
-  settings.json        # permissions + hooks (merged, not overwritten, if one existed)
+  settings.json        # permissions + hooks + concise output style (merged, not overwritten, if one existed)
   agents/   (9)        # business-analyst · product-owner · senior-developer · code-reviewer
                        # qa · devsecops · doc-writer · db-guardian · product-designer
-  skills/   (10)       # requirements-discovery · requirements-readiness · spec-task · evidence
-                       # spec-sync · migration-safe · local-env · e2e-runner · sonar-gate · design-system-check
+  skills/   (9)        # requirements-discovery · requirements-readiness · spec-task · evidence
+                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check
+                       # + sonar-gate (optional, --sonar on)
   commands/ (12)       # /faber-init /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
                        # /faber-status /faber-resume /faber-approve /faber-develop /faber-validate /faber-pr
-  hooks/    (H1–H7)    # guardrails parameterised by faber/config/faber.env
+  hooks/    (H1–H8)    # guardrails parameterised by faber/config/faber.env
 faber/
   ARCHITECTURE.md       # the architecture (stable numbering — agents cite §N)
   config/faber.env     # the configuration: owner, branches, commands, modules, protected refs
   bootstrap/           # CONTEXT.md (detected mode) + the playbooks for the six modes
-  scripts/             # gate-check · transition · gate-set · new-task · worktree · evidence · board
+  scripts/             # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · board
   templates/           # state.yaml · specs by type · SPEC RFC · migration · handoff · PRD/BRD · globals
   tasks/               # one folder per TASK-XXX, travelling on the task's branch
 <specs>/               # canonical base: README + global/00–08 + features/
@@ -165,22 +170,23 @@ faber/
 
 ```bash
 cd /path/to/your/repo
-bash .claude/hooks/test-h1-h2.sh          # 46 cases: what the hooks deny, confirm and allow
-bash faber/scripts/test-gate-check.sh     # 43 cases: transitions the gate lets through and blocks
-bash faber/scripts/test-sonar-gate.sh     # 20 cases (Sonar module, curl stubbed)
-python3 faber/scripts/test-monitor.py     # 40 cases (state monitor)
+bash .claude/hooks/test-h1-h2.sh          # 783 cases: what the hooks deny, confirm and allow
+bash .claude/hooks/test-hooks-state.sh    # 97 cases: H2 on state.yaml, H4, H5, H6 and H8
+bash faber/scripts/test-gate-check.sh     # 102 cases: transitions the gate lets through and blocks
 python3 faber/scripts/test-requirements.py # 21 cases (requirements readiness)
 ```
 
-All five must be green. They build throwaway sandboxes and never touch your
+All four must be green (with `--sonar on`, `faber/scripts/test-sonar-gate.sh`
+too). They build throwaway sandboxes and never touch your
 repository. If one fails, the factory is not ready — read the output, do not
 proceed.
 
 Then prove the guardrail fires in *your* repository:
 
 ```bash
-echo "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push origin $(git symbolic-ref --short HEAD)\"},\"cwd\":\"$PWD\"}" \
-  | bash .claude/hooks/h1-bash-guard.sh
+( . faber/config/faber.env
+  echo "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git push origin $FABER_TRUNK\"},\"cwd\":\"$PWD\"}" \
+    | bash .claude/hooks/h1-bash-guard.sh )
 ```
 
 It must answer `"permissionDecision": "deny"`.
@@ -204,8 +210,9 @@ It must answer `"permissionDecision": "deny"`.
 ```
 
 or re-run the installer: identical files are skipped, differing ones are kept
-and listed. `--force` overwrites the kit's files but preserves your config,
-your tasks and your specs.
+and listed. `--force` overwrites the kit's files but preserves your config
+(except `FABER_LANG` with an explicit, different `--lang`), your tasks and your
+specs.
 
 ## Uninstalling
 

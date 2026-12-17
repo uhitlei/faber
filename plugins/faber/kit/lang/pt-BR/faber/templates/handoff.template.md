@@ -1,7 +1,7 @@
 # Handoff — {{TASK-XXX}} · {{agente}} → cto
 
 <!-- Template do contrato de handoff (ARQUITETURA §17). Todo subagente encerra
-     escrevendo faber/tasks/TASK-XXX/handoffs/NN-<agente>-para-cto.md
+     escrevendo faber/tasks/TASK-XXX/handoffs/NN-<agente>-to-cto.md
      (NN = maior prefixo numérico existente + 1). O hook H5 valida o bloco
      YAML abaixo: campos obrigatórios + cada evidência existente e não vazia.
      Paths RELATIVOS à pasta da demanda (arquivos de produto: relativos à raiz

@@ -21,7 +21,7 @@ production or integration branch.
 ## What Faber tries to prevent
 
 The hooks are the security surface, and they are tested (`test-h1-h2.sh`,
-46 cases). They deny pushes and merges involving the trunk or the production
+783 cases). They deny pushes and merges involving the trunk or the production
 branch, `gh pr merge`, writes to protected GitHub API endpoints, edits to
 secret files, and changes to already-applied migrations. They require an
 explicit human confirmation dialog before a human gate (G1/G6/G8) can be

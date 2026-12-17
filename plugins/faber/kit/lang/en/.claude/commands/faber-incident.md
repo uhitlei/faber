@@ -32,6 +32,6 @@ mechanics belong to the scripts, never to hand):
    child demands. Fill it in as you go — the post-mortem is the heart of the spec.
 7. **Child demands** for prevention (what stops the next one) through
    `/faber-task`, with `related_to: TASK-XXX`.
-8. **Report** to @@FABER_OWNER_NAME@@: TASK-XXX, the severity, the containment
-   applied (with evidence), the root cause, the plan for the fix, and the
-   proposed child demands (a single block — §20).
+8. **Report** to @@FABER_OWNER_NAME@@ (CLAUDE.md §4, *How to talk to the Owner*): TASK-XXX + the severity
+   in 1 line, the path of `spec.md` (containment, root cause, plan for the fix)
+   and the child demands they need to decide on (a single block — §20).

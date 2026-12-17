@@ -13,11 +13,21 @@
 #   · aprovador validado POR GATE (§18): G1/G6/G8 = _schema.owner ·
 #     G3 = gate-check · G2/G4/G5/G7/G9 = cto;
 #   · placeholder '{{' restante em spec.md bloqueia a entrada em ready-for-dev;
-#   · `impacto_ui` (true|false) obrigatório para ENTRAR em ready-for-dev — só na
+#   · `ui_impact` (true|false) obrigatório para ENTRAR em ready-for-dev — só na
 #     PRIMEIRA entrada;
-#   · `impacto_ui: true` + FABER_E2E=on exige, em validation → minha-avaliacao,
+#   · `ui_impact: true` + FABER_E2E=on exige, em validation → my-review,
 #     evidência de E2E REALMENTE executado (5 condições no MESMO log do
-#     evidence.sh — ver qualifica_e2e).
+#     evidence.sh — ver qualifica_e2e);
+#   · G3 (destino developed): para lint, build e test vale o log MAIS RECENTE
+#     (maior NN) de slug igual ao rótulo ou 'rótulo-*' (test-run, build-validation)
+#     que não seja repro/before/antes; tem de ter o cabeçalho do
+#     evidence.sh e exit code 0;
+#   · chave de topo que não existe no template (ex.: nome em português) bloqueia.
+#   · G1 exigido em in-development e em todo destino de developed a pr-open;
+#   · lane/lane_size (via rápida) são do lane.sh, chamado pelo transition.sh.
+#   · developed e ready-for-pr rodam diff-scan.sh e conferem se lint/build/test
+#     são da árvore atual (# tree:); in-development conta as voltas da revisão.
+#     São AVISO[slug] até o slug entrar em FABER_GUARDS_BLOCK (faber.env).
 #
 # Uso: gate-check.sh <TASK-XXX | path-da-pasta> <estado-destino> [--reason "..."]
 # Saída: lista TODAS as pendências (não só a primeira).
@@ -88,16 +98,32 @@ if [ "$DESTINO" = "code-review" ]; then
 fi
 
 export FABER_E2E FABER_E2E_CMD_REGEX FABER_E2E_SUMMARY_REGEX FABER_E2E_FAIL_REGEX FABER_CMD_E2E FABER_OWNER
+export FABER_CMD_LINT FABER_CMD_BUILD FABER_CMD_TEST FABER_GUARDS_BLOCK
+# árvore do código no disco (lib/config.sh): a evidência tem de ser desta versão
+TREE_NOW=""
+case "$DESTINO" in (developed|ready-for-pr) TREE_NOW=$(faber_tree "$DEMANDA_DIR" 2>/dev/null) ;; esac
+export TREE_NOW
 python3 - "$TMP_INST" "$TMP_SCHEMA" "$DEMANDA_DIR" "$DESTINO" "$REASON" "$PUSH" "$SCRIPT_DIR" <<'PYEOF'
-import glob, json, os, re, sys
+import glob, json, os, re, subprocess, sys
+from datetime import datetime
 
 inst = json.load(open(sys.argv[1]))
-schema = json.load(open(sys.argv[2]))["_schema"]
+template = json.load(open(sys.argv[2]))
+schema = template["_schema"]
 ddir, destino, motivo, push = sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
 OWNER = schema.get("owner") or os.environ.get("FABER_OWNER") or "owner"
 
 bloqueios = []
 def b(msg): bloqueios.append(msg)
+
+# Verificação nova nasce aviso; bloqueia só com o slug em FABER_GUARDS_BLOCK.
+BLOQ = {x.strip() for x in (os.environ.get("FABER_GUARDS_BLOCK") or "").split(",") if x.strip()}
+avisos = []
+def alerta(slug, msg):
+    if slug in BLOQ:
+        b(f"[{slug}] {msg}")
+    else:
+        avisos.append(f"AVISO[{slug}]: {msg}")
 
 estados = schema["states"]
 atual = inst.get("state")
@@ -114,23 +140,31 @@ if destino not in estados:
     print(f"BLOQUEIO: estado-destino '{destino}' não existe no _schema (§6.2)")
     sys.exit(1)
 if atual not in estados:
-    b(f"estado atual '{atual}' inválido no state.yaml")
+    b(f"state '{atual}' inválido no state.yaml")
+# O contrato é o template: chave de topo fora dele (nome antigo em português,
+# erro de digitação) seria ignorada em silêncio — ex.: 'impacto_ui: true' não
+# ligaria a exigência de E2E.
+estranhas = sorted(set(inst) - set(template))
+if estranhas:
+    b(f"chave(s) fora do contrato no state.yaml: {', '.join(estranhas)} — as chaves "
+      "são as de faber/templates/state.template.yaml (task, title, type, state, "
+      "ui_impact, blocking, ...)")
 if "_schema" in inst:
     b("instância contém bloco _schema (vazamento do template — cópia deve ser scriptada)")
 if inst.get("type") not in schema["types"]:
-    b(f"tipo '{inst.get('type')}' fora do enum (§14)")
+    b(f"type '{inst.get('type')}' fora do enum (§14)")
 
 demanda, issue = inst.get("task") or "", inst.get("issue")
 if not re.match(r"^TASK-\d+$", demanda):
-    b(f"demanda '{demanda}' fora do padrão TASK-<issue#> (D5)")
+    b(f"task '{demanda}' fora do padrão TASK-<issue#> (D5)")
 elif issue != int(demanda.split("-")[1]):
-    b(f"demanda '{demanda}' incoerente com issue {issue} (D5: ID = número da issue)")
+    b(f"task '{demanda}' incoerente com issue {issue} (D5: ID = número da issue)")
 if inst.get("branch") != f"feature/{demanda}":
     b(f"branch '{inst.get('branch')}' incoerente (esperado feature/{demanda})")
 
 impacto_ui = inst.get("ui_impact")
 if impacto_ui is not None and not isinstance(impacto_ui, bool):
-    b(f"impacto_ui '{impacto_ui}' inválido — use true ou false")
+    b(f"ui_impact '{impacto_ui}' inválido — use true ou false")
 
 gates = inst.get("gates") or {}
 if list(gates.keys()) != schema["gates"]:
@@ -143,9 +177,9 @@ for g, dados in gates.items():
         apr = dados.get("approver")
         permitidos = APROVADOR_POR_GATE.get(g, set(schema["approvers"]))
         if g in schema["human_gates"] and apr != OWNER:
-            b(f"{g}: gate humano aprovado por '{apr}' — AUTOAPROVAÇÃO rejeitada (§15; só {OWNER})")
+            b(f"{g}: gate humano com approver '{apr}' — AUTOAPROVAÇÃO rejeitada (§15; só {OWNER})")
         elif apr not in permitidos:
-            b(f"{g}: aprovador '{apr}' não permitido para este gate (§18: {sorted(permitidos)})")
+            b(f"{g}: approver '{apr}' não permitido para este gate (§18: {sorted(permitidos)})")
         if not dados.get("at"):
             b(f"{g}: approved sem timestamp 'at'")
         if g in ("G3", "G5") and not dados.get("evidence"):
@@ -160,14 +194,15 @@ for inv in inst.get("invocations") or []:
     contagem[chave] = contagem.get(chave, 0) + 1
 for (agente, entrada), n in contagem.items():
     if n >= 3:
-        b(f"anti-loop violado: {n} invocações de '{agente}' com o mesmo input '{entrada}' (máx. 2; §15)")
+        b(f"anti-loop violado: {n} entradas em 'invocations' com agent '{agente}' e o mesmo input '{entrada}' (máx. 2; §15)")
 
 # ── handoff mais recente (§17): evidências obrigatórias e existentes ───────
 def chave_handoff(p):
     m = re.match(r"(\d+)", os.path.basename(p))
     return (int(m.group(1)) if m else 10**9, os.path.basename(p))
 handoffs = sorted(glob.glob(os.path.join(ddir, "handoffs", "*.md")), key=chave_handoff)
-if handoffs:
+# Bloquear ou cancelar é a saída de emergência: não depende do handoff.
+if handoffs and destino not in ("blocked", "cancelled"):
     ultimo = handoffs[-1]
     texto = open(ultimo).read()
     itens = []
@@ -179,13 +214,13 @@ if handoffs:
         itens = [mm.group(1).strip().strip("'\"")
                  for mm in re.finditer(r"^\s*-\s*(.+)$", m_bloco.group(1), re.M)]
     if not itens:
-        b(f"handoff '{os.path.basename(ultimo)}' sem evidências referenciadas (handoff inválido, §17)")
+        b(f"handoff '{os.path.basename(ultimo)}' sem itens no campo 'evidence' (handoff inválido, §17)")
     for ev in itens:
         if re.match(r"^https?://", ev):
             continue  # URL (CI, Sonar) — não é arquivo local
         p = os.path.join(ddir, ev)
         if not (os.path.isfile(p) and os.path.getsize(p) > 0):
-            b(f"handoff '{os.path.basename(ultimo)}': evidência '{ev}' inexistente ou vazia (§17)")
+            b(f"handoff '{os.path.basename(ultimo)}': evidence '{ev}' inexistente ou vazio (§17)")
 
 # ── regras de origem ───────────────────────────────────────────────────────
 if atual == "done":
@@ -193,7 +228,7 @@ if atual == "done":
 if atual == "blocked":
     origem = (inst.get("blocking") or {}).get("previous_state")
     if destino != origem:
-        b(f"saída de 'blocked' deve retornar ao estado de origem '{origem}', não '{destino}' (§6.2)")
+        b(f"saída de 'blocked' deve retornar a blocking.previous_state '{origem}', não '{destino}' (§6.2)")
 
 # ── regressão exige motivo (§6.2/§15) ──────────────────────────────────────
 LINEARES = estados[:estados.index("done") + 1]
@@ -243,8 +278,8 @@ def qualifica_e2e(comando, exit_code, tem_sumario, tem_falha):
                 and tem_sumario and not tem_falha)
 
 def analisa_evidencia(path, max_cabecalho=400, max_corpo=60000):
-    """(comando, exit_code, tem_sumario, tem_falha) de um log do evidence.sh."""
-    comando = exit_code = None
+    """(comando, exit_code, tem_sumario, tem_falha, tree) de um log do evidence.sh."""
+    comando = exit_code = tree = None
     tem_sumario = tem_falha = False
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
@@ -252,7 +287,7 @@ def analisa_evidencia(path, max_cabecalho=400, max_corpo=60000):
             for i, linha in enumerate(fh):
                 if i == 0:
                     if "evidence.sh" not in linha:
-                        return None, None, False, False
+                        return None, None, False, False, None
                     continue
                 if no_cabecalho:
                     if i > max_cabecalho or FIM_CABECALHO.match(linha):
@@ -264,6 +299,9 @@ def analisa_evidencia(path, max_cabecalho=400, max_corpo=60000):
                     m = re.match(r"^#\s*exit code:\s*(\S+)", linha)
                     if m and exit_code is None:
                         exit_code = m.group(1)
+                    m = re.match(r"^#\s*tree:\s*(\S+)", linha)
+                    if m and tree is None:
+                        tree = m.group(1)
                 else:
                     if RE_SUMARIO.search(linha):
                         tem_sumario = True
@@ -272,18 +310,76 @@ def analisa_evidencia(path, max_cabecalho=400, max_corpo=60000):
                     if (tem_sumario and tem_falha) or i > max_corpo:
                         break
     except OSError:
-        return None, None, False, False
-    return comando, exit_code, tem_sumario, tem_falha
+        return None, None, False, False, None
+    return comando, exit_code, tem_sumario, tem_falha, tree
 
 def evidence_e2e(ddir):
     achados = []
     for p in sorted(glob.glob(os.path.join(ddir, "evidence", "*"))):
         if not (os.path.isfile(p) and os.path.getsize(p) > 0):
             continue
-        comando, exit_code, tem_sumario, tem_falha = analisa_evidencia(p)
+        comando, exit_code, tem_sumario, tem_falha, _ = analisa_evidencia(p)
         if comando and qualifica_e2e(comando, exit_code, tem_sumario, tem_falha):
             achados.append(os.path.basename(p))
     return achados
+
+def recentes():
+    """{rótulo: log mais recente (maior NN)} de lint/build/test. Vale o slug igual ao
+    rótulo ou começando por 'rótulo-' (NN-test-run.log, NN-build-validation.log);
+    rebuild-docs, latest-smoke e e2e-test não. repro/before/antes são a reprodução
+    do bug (vermelha de propósito) e não contam."""
+    logs = [p for p in glob.glob(os.path.join(ddir, "evidence", "*.log"))
+            if os.path.isfile(p) and not re.search(r"repro|before|antes", os.path.basename(p))]
+    slug = lambda p: re.sub(r"^\d+-|\.log$", "", os.path.basename(p))
+    return {r: (sorted((p for p in logs if (slug(p) + "-").startswith(r + "-")), key=chave_handoff) or [None])[-1]
+            for r in ("lint", "build", "test")}
+
+def gerar(rotulo):
+    return (f"gere com: faber/scripts/evidence.sh {demanda or 'TASK-XXX'} {rotulo} -- "
+            + (os.environ.get("FABER_CMD_" + rotulo.upper()) or f"<comando de {rotulo}>"))
+
+TREE_NOW = os.environ.get("TREE_NOW") or ""
+def confere_arvore(path, rotulo, tree):
+    """stale-evidence: o log tem de ser da árvore do código de agora."""
+    nome = os.path.basename(path)
+    if not TREE_NOW:
+        return alerta("stale-evidence", f"não deu para ler a árvore do código e conferir evidence/{nome}")
+    if tree == TREE_NOW:
+        return
+    mudou = "sem '# tree:' no cabeçalho"
+    if tree:
+        r = subprocess.run(["git", "-C", ddir, "diff", "--name-only", tree, TREE_NOW],
+                           capture_output=True, text=True)
+        nomes = r.stdout.split() if r.returncode == 0 else []
+        mudou = "mudou: " + (", ".join(nomes[:5]) + (" ..." if len(nomes) > 5 else "") if nomes else "?")
+    alerta("stale-evidence", f"evidence/{nome} é de outra versão do código; {mudou} — {gerar(rotulo)}")
+
+# diff-scan.sh: uma linha por achado, '<slug> <arquivo>:<linha> <detalhe>'.
+DIFF_SLUGS = {"secret", "test-skip", "test-removed", "lint-suppress", "debug-log",
+              "swallowed-error", "lint-config", "protected-path", "guardrail-file", "diff-scan"}
+def diff_scan():
+    try:
+        r = subprocess.run([os.path.join(sys.argv[7], "diff-scan.sh"), ddir],
+                           capture_output=True, text=True)
+        rc, saida = r.returncode, r.stdout
+        erro = (r.stdout + r.stderr).strip()
+    except OSError as exc:
+        rc, saida, erro = 2, "", str(exc)
+    if rc != 0:  # não mediu: falha fechada se algum slug do diff já bloqueia
+        msg = f"diff-scan.sh não rodou (exit {rc}): {' '.join(erro.split())[:300]}"
+        if BLOQ & DIFF_SLUGS:
+            b(f"[diff-scan] {msg}")
+        else:
+            alerta("diff-scan", msg)
+        return
+    for linha in saida.splitlines():
+        slug, _, resto = linha.strip().partition(" ")
+        if slug:
+            alerta(slug, resto)
+
+# Nenhum salto passa do G1 (§18): de developed a pr-open, em todas as vias.
+if destino in ("developed", "code-review", "validation", "my-review", "ready-for-pr", "pr-open"):
+    exige_gate("G1", destino)
 
 if destino == "refinement":
     exige_arquivo("spec.md", "refinement")
@@ -295,7 +391,7 @@ elif destino == "ready-for-dev":
         n_ph = open(spec_path).read().count("{{")
         if n_ph:
             b(f"ready-for-dev: spec.md contém {n_ph} placeholder(s) '{{{{' não preenchido(s) (Skill spec-task regra 3; DoR/G1)")
-    # impacto_ui obrigatório só na PRIMEIRA entrada em ready-for-dev
+    # ui_impact obrigatório só na PRIMEIRA entrada em ready-for-dev
     ja_passou_rfd = any((h or {}).get("to_state") == "ready-for-dev"
                         for h in (inst.get("history") or []))
     estado_posterior = (atual in LINEARES
@@ -306,12 +402,39 @@ elif destino == "ready-for-dev":
           "produto. É ele que liga a exigência de E2E no G5.")
 elif destino == "in-development":
     exige_gate("G1", "in-development")
+    # Teto de voltas da revisão: conta as voltas depois da última aprovação do G1
+    # pelo Owner (gates.G1.at); entrar e sair de blocked não zera. Volta sem data
+    # legível conta.
+    REVISAO = ("code-review", "validation", "my-review")
+    def quando(s):
+        try:
+            t = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+            return t if t.tzinfo else t.astimezone()
+        except ValueError:
+            return None
+    g1 = quando((gates.get("G1") or {}).get("at")) if gate_aprovado("G1") else None
+    voltas = sum(1 for h in (inst.get("history") or []) if (h or {}).get("to_state") == "in-development"
+                 and h.get("from_state") in REVISAO and not (g1 and quando(h.get("at")) and quando(h.get("at")) <= g1))
+    if atual in REVISAO and voltas >= 2:
+        alerta("review-rounds", "3ª volta da revisão sem aprovar: mova para blocked (--reason) "
+               "e chame o Owner; a conta só recomeça quando o Owner aprovar o G1 de novo")
 elif destino == "developed":
-    for padrao, rotulo in (("*lint*", "lint"), ("*build*", "build"), ("*test*", "test")):
-        achados = [f for f in glob.glob(os.path.join(ddir, "evidence", padrao))
-                   if os.path.isfile(f) and os.path.getsize(f) > 0]
-        if not achados:
-            b(f"developed: evidência de {rotulo} ausente em evidence/ ({padrao} não-vazio; §18-G3)")
+    # §18-G3: de cada um vale o log MAIS RECENTE (maior NN).
+    for rotulo, path in recentes().items():
+        if not path:
+            b(f"developed: nenhum log de {rotulo} em evidence/ (§18-G3) — {gerar(rotulo)}")
+            continue
+        nome = os.path.basename(path)
+        comando, exit_code, _, _, tree = analisa_evidencia(path)
+        if comando is None or exit_code is None:
+            b(f"developed: evidence/{nome} (o {rotulo} mais recente) não tem o cabeçalho "
+              f"do evidence.sh — log feito à mão não vale (§18-G3) — {gerar(rotulo)}")
+        elif exit_code != "0":
+            b(f"developed: evidence/{nome} (o {rotulo} mais recente) terminou com "
+              f"'# exit code: {exit_code}' — corrija e {gerar(rotulo)}")
+        else:
+            confere_arvore(path, rotulo, tree)
+    diff_scan()
 elif destino == "code-review":
     exige_gate("G3", "code-review")
     if push != "sim":
@@ -322,7 +445,7 @@ elif destino == "validation":
 elif destino == "my-review":
     exige_gate("G5", "my-review")
     if impacto_ui is True and E2E_ON and not evidence_e2e(ddir):
-        b("minha-avaliacao: impacto_ui=true exige evidência de E2E EXECUTADO e nenhum "
+        b("my-review: ui_impact=true exige evidência de E2E EXECUTADO e nenhum "
           "log de evidence/ qualifica. Como resolver: faber/scripts/evidence.sh "
           f"{demanda or 'TASK-XXX'} e2e -- {CMD_E2E} — chame o runner DIRETO, SEM PIPE, "
           "com a suíte VERDE. Um log do evidence.sh só conta com as 5 condições juntas: "
@@ -332,6 +455,10 @@ elif destino == "my-review":
           "wrapper 'bash script.sh' NÃO são prova de execução.")
 elif destino == "ready-for-pr":
     exige_gate("G6", "ready-for-pr")
+    for rotulo, path in recentes().items():
+        if path:
+            confere_arvore(path, rotulo, analisa_evidencia(path)[4])
+    diff_scan()
 elif destino == "pr-open":
     exige_gate("G7", "pr-open")
     if not inst.get("pr"):
@@ -342,13 +469,13 @@ elif destino == "done":
         if g == "G9":
             continue  # G9 é aprovado DENTRO de done (consolidação pós-merge)
         if (dados or {}).get("status") not in ("approved", "not-applicable"):
-            b(f"done: {g} está '{(dados or {}).get('status')}' — G1–G8 devem estar aprovado/nao-aplicavel")
+            b(f"done: {g} está '{(dados or {}).get('status')}' — G1–G8 devem estar 'approved' ou 'not-applicable'")
 elif destino == "blocked":
     blq = inst.get("blocking") or {}
     if not blq.get("reason"):
-        b("blocked: bloqueio.motivo obrigatório (§6.2)")
+        b("blocked: blocking.reason obrigatório (§6.2)")
     if blq.get("previous_state") not in estados:
-        b(f"blocked: bloqueio.estado_origem '{blq.get('previous_state')}' inválido")
+        b(f"blocked: blocking.previous_state '{blq.get('previous_state')}' inválido")
 elif destino == "cancelled":
     if not motivo:
         b(f"cancelled: exige --reason (decisão explícita de {OWNER} registrada; §6.2)")
@@ -372,6 +499,10 @@ if destino in ("ready-for-dev", "in-development", "developed", "code-review",
             b(f"discovery: {exc}")
 
 print(f"gate-check: {demanda or '?'}: {atual} -> {destino}")
+for x in sorted(BLOQ - DIFF_SLUGS - {"stale-evidence", "review-rounds", "no-verify"}):  # o Owner acha que promoveu
+    avisos.append(f"AVISO[guards-block]: slug desconhecido {x!r} em FABER_GUARDS_BLOCK (lista separada por vírgula)")
+for msg in avisos:
+    print(msg)
 if bloqueios:
     for msg in bloqueios:
         print(f"BLOQUEIO: {msg}")

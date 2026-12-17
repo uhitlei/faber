@@ -21,7 +21,7 @@ and backlog.
    been done, and stop.
 2. `faber/config/faber.env` — the configuration (owner, trunk, commands,
    modules). If `FABER_INTERACTION` is empty, or `--interaction` was not given
-   and CONTEXT says `interacao: perguntar`, **ask now**:
+   and CONTEXT says `interacao: perguntar`, **ask** @@FABER_OWNER_NAME@@ **now**:
    *"Do you want to be involved only at the validation gates (G1/G6/G8 and
    critical doubts), or step by step?"* Write the answer into
    `FABER_INTERACTION` (editing `faber/config/faber.env` triggers an H2
@@ -47,8 +47,11 @@ and backlog.
 - Adjust `faber/config/faber.env` to what you find (the real lint/build/test
   commands, the migrations directory, protected paths, E2E) — always listing the
   proposed changes for the Owner to confirm (H2 asks for confirmation).
-- Update `faber/ARCHITECTURE.md §2` (the scenario) and `CLAUDE.md §6` (pointers)
+- Update `faber/ARCHITECTURE.md §2` (the scenario) and `CLAUDE.md §7` (pointers)
   with whatever is specific to this project — without changing rules or numbering.
+- The project's rules for the agents (the constitution, the previous CLAUDE.md/§9)
+  go in `@@FABER_SPECS_DIR@@/global/08-AGENT-PLAYBOOK.md §3` and
+  `06-CONVENTIONS.md`: subagents do not read CLAUDE.md.
 - Language: `FABER_LANG`.
 
 ## 2. Closing out (every mode)
@@ -61,9 +64,10 @@ and backlog.
 4. Push the branch and open the `faber/bootstrap → @@FABER_TRUNK@@` PR with the
    summary (merging it is the **foundation gate**, and it is the Owner's). With
    `FABER_GH=off`: leave the branch ready and explain how to merge it.
-5. Report in a single block: what was generated (with paths), the `[PROPOSED]`
-   items that need confirmation, the open questions, and the next step
-   (`/faber-task <the first demand from the backlog>`).
+5. Report in a single block (CLAUDE.md §4, *How to talk to the Owner*): the result in 1 line, the
+   path `faber/bootstrap/CONTEXT.md` (what was generated), the `[PROPOSED]` items
+   and the questions that need a decision (full text in `PERGUNTAS.md`), and the
+   next step (`/faber-task <the first demand from the backlog>`).
 
 ## 3. Interaction
 

@@ -278,6 +278,32 @@ class TesteDetalhe(BaseApp):
     def test_cancelled_tem_detalhe_acessivel(self):  # AC-9 (fora do quadro, não do sistema)
         self.assertIn('data-estado="cancelled"', self.html("/faber-task/TASK-15"))
 
+    def test_detalhe_de_bloqueada_mostra_desde_e_estado_de_retorno(self):
+        # `blocking` chega cru do state.yaml: as subchaves são as que o
+        # transition.sh grava (reason/since/previous_state).
+        html = self.html("/faber-task/TASK-13")
+        self.assertIn("desde 2026-08-09T10:00:00-03:00", html)
+        self.assertIn("retorna para validation", html)
+
+
+class TesteCssSegueOContrato(unittest.TestCase):
+    """Os templates montam `estado-<state>`, `destaque-<state>` e
+    `status-<status do gate>` com o valor cru do state.yaml. Seletor com valor
+    fora do `_schema` nunca casa — o selo fica sem cor e nenhum outro teste
+    percebe."""
+
+    def test_seletores_de_estado_e_status_sao_valores_do_schema(self):
+        import re
+
+        import yaml
+
+        css = (Path(aplicacao.__file__).resolve().parent / "static" / "dashboard.css").read_text(encoding="utf-8")
+        schema = yaml.safe_load(leitor.TEMPLATE_PADRAO.read_text(encoding="utf-8"))["_schema"]
+        estados = set(re.findall(r"\.(?:estado|destaque)-([\w-]+)", css))
+        self.assertLessEqual(estados, set(schema["states"]))
+        self.assertIn("my-review", estados)
+        self.assertEqual(set(re.findall(r"\.status-([\w-]+)", css)), set(schema["gate_status"]))
+
 
 class TesteSomenteLeitura(BaseApp):
     """AC-7: exercitar todas as rotas não pode tocar em nada no disco."""
@@ -657,7 +683,7 @@ class TesteTokens(BaseTelemetria):
         self.assertIn("999", html.split('data-kpi="fora-de-demanda"', 1)[1][:200])
 
 
-class TesteDetalhe(BaseTelemetria):
+class TesteDetalheTelemetria(BaseTelemetria):
     """AC-2, AC-11 e AC-13 no painel de detalhe."""
 
     def test_historico_completo_sem_autenticacao(self):  # AC-2 (positivo)

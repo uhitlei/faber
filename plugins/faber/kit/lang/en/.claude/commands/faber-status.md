@@ -8,8 +8,7 @@ argument-hint: "[TASK-XXX]"
 Argument (optional): **$ARGUMENTS**
 
 Everything is read **now, from disk and from `gh`** — what is not there did not
-happen. Shortcut with no LLM: `python3 faber/scripts/monitor.py --once` (a
-snapshot) or without `--once` (a live monitor in the terminal).
+happen.
 
 **With no argument (overview):**
 1. List `faber/tasks/TASK-*/state.yaml`; for each one: the task, its type, its
@@ -32,4 +31,5 @@ snapshot) or without `--once` (a live monitor in the terminal).
    and suggest reconciling through `board.sh` — `state.yaml` is the source of
    truth (§6.1).
 
-Format: a short table plus at most 5 lines of prose stating the next action.
+Format: a short table plus at most 5 lines of prose stating the next action;
+handoffs and logs go in by path, never pasted (CLAUDE.md §4).

@@ -24,9 +24,9 @@ Implemented with Claude Code's native mechanisms:
 
 - **1 orchestrator (the CTO)** = the main session, governed by `CLAUDE.md`.
 - **9 specialised subagents** (6 in the standard flow + 3 conditional), each with an isolated context, and tools and a model chosen by risk.
-- **10 skills** of operational knowledge (evidence, specs, migrations, the local environment, E2E, static analysis, the design system, consolidation, discovery, readiness).
+- **9 skills** of operational knowledge (evidence, specs, migrations, the local environment, E2E, the design system, consolidation, discovery, readiness) + sonar-gate (optional module).
 - **12 commands** (`/faber-init`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
-- **7 deterministic hooks** that enforce the inviolable rules in code, parameterised by `faber/config/faber.env`.
+- **8 deterministic hooks** that enforce the inviolable rules in code, parameterised by `faber/config/faber.env`.
 - **GitHub Issues (plus an optional Projects v2 board)** as visible tracking; **files versioned on the demand's branch** as the source of truth; **`@@FABER_SPECS_DIR@@/`** as the canonical destination.
 
 Principles: minimum context per agent · evidence before conclusion · separation
@@ -148,7 +148,7 @@ OWNER ──/faber-task──▶ CTO (main session, Opus)
                     ▼
    ══ GATE G8 · MERGE ══ (ALWAYS the OWNER, on GitHub)
                     ▼
-     doc-writer (Sonnet): consolidates specs/ + the CHANGELOG + the diagrams
+     doc-writer (Sonnet), on docs/TASK-XXX-specs: consolidates specs/ + CHANGELOG + diagrams
      → cleans up the drafts → GATE G9 · DONE → worktree.sh clean
 ```
 
@@ -183,7 +183,7 @@ without stopping; with `step-by-step`, it stops at the end of each command.
 | 10 | `my-review` | My Review | **Owner** (G6) | G5 green; the environment ready; the script on the issue | "TASK-XXX validated" |
 | 11 | `ready-for-pr` | My Review | CTO (G7) | G6 approved | The branch updated with the trunk; the PR description |
 | 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + the `pr` field | The merge performed by the Owner on GitHub |
-| 13 | `done` | Done | doc-writer (G9) | G1–G8 approved or n/a | The specs consolidated; the CHANGELOG; the issue closed; **the branch deleted** (`worktree.sh clean`) |
+| 13 | `done` | Done | doc-writer (G9) | G1–G8 approved or n/a | The specs consolidated on `docs/TASK-XXX-specs` (the closing PR); the CHANGELOG; the issue closed; **the branch deleted** (`worktree.sh clean`) |
 | 14 | `blocked` | Blocked | whoever blocked it | A mandatory reason | It returns to the state it came from |
 | 15 | `cancelled` | — (the issue is closed) | **Owner** | An explicit decision (`--reason`) | The reason recorded |
 
@@ -275,7 +275,7 @@ responsibility, with its own context, parallelisable after the merge.
 | `migration-safe` | dev, db-guardian | The migration template, destructiveness, the reverse rollback | `FABER_MIGRATIONS_DIR` |
 | `local-env` | dev, qa | The disposable local environment; validates the target is local before destroying anything | `FABER_LOCAL_ENV` |
 | `e2e-runner` | qa | E2E execution with the project's patterns, and qualifiable evidence | `FABER_E2E` |
-| `sonar-gate` | devsecops, CTO | Per-demand static analysis (the mirror project) with a Critical ∪ High verdict and a ratchet | `FABER_SONAR` |
+| `sonar-gate` | devsecops, CTO | Per-demand static analysis (the mirror project) with a Critical ∪ High verdict and a ratchet | `FABER_SONAR` (optional: install.sh --sonar on) |
 | `design-system-check` | designer, reviewer | The hardcoded-colour grep + the manual checklist | `FABER_DESIGN_SYSTEM` |
 
 Board sync is a script (`board.sh`), not a skill: zero LLM.
@@ -301,15 +301,18 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 
 | # | Event | Rule enforced |
 |---|---|---|
-| H1 | `PreToolUse` (Bash) | **Deny**: push/merge/commit involving the trunk or production · `gh pr merge` · a writing `gh api` against merges, protected refs or workflows · tokens from `FABER_REFS_DENY` · regexes from `FABER_CMDS_DENY`. **Ask**: tokens from `FABER_REFS_CONFIRM` · regexes from `FABER_CMDS_CONFIRM` · shell writes to H2's paths · a `gate-set` marking G1/G6/G8 as `approved` and `workflow-unlock.sh` (the confirmation IS the Owner's decision) |
-| H2 | `PreToolUse` (Write/Edit) | **Deny**: `FABER_SECRET_FILES` · `FABER_PROTECTED_PATHS` · a migration whose timestamp is already in the history. **Allow/Ask**: `.github/workflows/*` (allow with the Owner's `workflow_unlock`; otherwise ask). **Ask**: `.claude/settings.json`, `.claude/hooks/*`, `faber/config/faber.env` |
+| H1 | `PreToolUse` (Bash) | **Deny**: push/merge/commit involving the trunk or production · `gh pr merge` · a writing `gh api` against merges, protected refs or workflows · `push --all`/`--mirror` (or a refspec with `*`) · a command that names `state.yaml` without being a reader (`cat`, `grep`, `sed -n`, `yq` without `-i`…), `git` or `faber/scripts/*`, and a redirection to it (in any mode) · a a `find`/`xargs` handing `state.yaml` to a writer · a `git checkout`/`git restore` that brings back a `state.yaml` from `faber/tasks` (switching branches passes) · tokens from `FABER_REFS_DENY` · regexes from `FABER_CMDS_DENY`. **Ask**: `git reset --hard` and `git clean -f` · tokens from `FABER_REFS_CONFIRM` · regexes from `FABER_CMDS_CONFIRM` · shell writes to H2's paths · a `gate-set` marking G1/G6/G8 as `approved` and `workflow-unlock.sh` (the confirmation IS the Owner's decision). H1 judges each command's argv, including `$(...)`, backticks, `bash -c`, `eval` and `git`/`gh` in any position; the text of `git commit -m` is not a command. **Warning** (`no-verify`; deny with the slug in `FABER_GUARDS_BLOCK`): skipping the git hooks (`--no-verify`, `-n` on commit, `core.hooksPath`, `HUSKY=0`…, `chmod -x`/`rm`/`mv` in `.husky/` or `.git/hooks/`) |
+| H2 | `PreToolUse` (Write/Edit) | **Deny**: `FABER_SECRET_FILES` · `FABER_PROTECTED_PATHS` · a migration whose timestamp is already in the history · a `faber/tasks/*/state.yaml` edit that changes a key other than `ui_impact`/`discovery`/`pr`/`related_to` (the rest only through `new-task.sh`, `transition.sh`, `gate-set.sh`, `workflow-unlock.sh`, `lane.sh`). **Allow/Ask**: `.github/workflows/*` (allow with the Owner's `workflow_unlock`; otherwise ask). **Ask**: `.claude/settings.json`, `.claude/hooks/*`, `faber/config/faber.env`. **Warning** (`lint-config`; ask/deny with the slug in `FABER_GUARDS_BLOCK`): editing a lint config or git hook (`.husky/*`, `.pre-commit-config.yaml`, `lefthook*.yml`) that already exists (creating one is free) |
 | H3 | `PostToolUse` (a Write in migrations) | Validates the placeholders and the statements in `FABER_MIGRATION_CHECKS`; warns and notes the pending item in the demand's log |
 | H4 | `PostToolUse` (git commit) | `type(scope): description` + a `TASK-XXX` reference on a demand's branch |
-| H5 | `SubagentStop` | A handoff in the §17 format, with evidence that exists; records the invocation (anti-loop) |
-| H6 | `SessionStart` | The minimum context: active demands, the interaction mode, reminders; or a warning that the bootstrap is pending |
+| H5 | `SubagentStop` | A handoff in the §17 format, with evidence that exists; records the invocation (anti-loop), with the `model` read from the transcript and the state's `lane` |
+| H6 | `SessionStart` | The minimum context: active demands, the interaction mode, reminders; or a warning that the bootstrap is pending; an H1/H2 self-test, plus their wiring in `.claude/settings.json` (speaks only on failure) |
 | H7 | `PreCompact` | A checkpoint: warns about uncommitted demand artifacts |
+| H8 | `Stop` | Expensive-conversation warning: when the main conversation's context passes `FABER_CONTEXT_WARN_TOKENS` (default 150000; `0` turns it off) it suggests a new session + `/faber-resume`; repeats every 50k more; never blocks |
 
-**Bypass mode** (`FABER_BYPASS=on`, the default). When the session runs in `bypassPermissions`, nobody is necessarily watching — and a hook's `ask` opens a dialog even in that mode, stalling the session. So H1/H2 read `permission_mode` and **never ask for confirmation**: tokens from `FABER_REFS_CONFIRM` and regexes from `FABER_CMDS_CONFIRM` go through; shell writes to H2's paths, `.github/workflows/*` without a `workflow_unlock` and the factory's own guardrails become a **deny** (the CTO records the item for the Owner at the next gate and carries on). Every deny stays as it is. The only stops left are human ones: a `gate-set` marking G1/G6/G8 as `approved` and `workflow-unlock.sh` still ask. H3/H4/H5 are unchanged — they hand the reason back to the agent without stalling the session. `FABER_BYPASS=off` makes the hooks ignore the session's mode.
+**How H1 judges.** First each simple command's argv: `git`/`gh` count in any position (behind `strace`, `flock`, `find -exec`…), and `bash -c`, `su -c`, `watch '…'`, `eval`, `$(...)` and an assignment's value are read again as a command. Then comes the **floor**: the v2.0.0 rules (plus `git reset --hard`/`git clean -f`) over the raw text still apply, minus what is certainly not a command (a `-m`/`--title`/`--body`/`--reason` message of `git`/`gh`/`faber/scripts/*`, the `new-task.sh` title and the `board.sh comment` text, a heredoc body that becomes a `git`/`gh` message or a file the line does not run, a reader such as `echo`/`grep` at the top of the line, a command the argv already judged as `git`/`gh`) — H1 is never more lenient than v2.0.0. So `-c remote.origin.push=…`, `git config remote.*.push`, `push.default` and an alias with `push` count as a push. `$'…'` quotes count decoded. A command that cannot be split (a shell reading from a pipe) falls to the raw text, where `--all`, `--mirror`, `+ref`, `:ref` and `*` also apply. `checkout`/`switch` change the branch of the next command only when the link is `&&` (after `;` or `||` both the new and the real branch count); a checkout with a file (`git checkout develop a.js`) does not switch branches and `checkout -` goes back to the previous one; a directory that does not resolve (`cd "$X"`, `git -C "$(pwd)"`) also uses the session's branch. A shell write to an H2 path counts with the utility in any position (`flock … cp`, `find -exec rm`) and through `xargs`. For `state.yaml` there is a list of who may **read** it: a command that names the file passes only if it is a reader (`[[` included), `git` or a factory script; anything else is denied, and on a line that names the file (or under `faber/tasks/`, after a `cd`) a command fed by a variable, a glob, `{a,b}` or `xargs` is denied too. An accepted false positive: read `state.yaml` in a command separate from `npm test -- --grep "x*"`, from `python3` and from a `cp` that copies the file. An honest limit: H1 prevents accidents and shortcuts, it **is not a sandbox** — a command built at run time (base64, `printf` in pieces, a script written on one line and run on another, an alias or a function) gets through. What really protects `main`/`develop` is branch protection on GitHub.
+
+**Bypass mode** (`FABER_BYPASS=on`, the default). When the session runs in `bypassPermissions`, nobody is necessarily watching — and a hook's `ask` opens a dialog even in that mode, stalling the session. So H1/H2 read `permission_mode` and **never ask for confirmation**: tokens from `FABER_REFS_CONFIRM` and regexes from `FABER_CMDS_CONFIRM` go through; shell writes to H2's paths, `git reset --hard`/`git clean -f`, `.github/workflows/*` without a `workflow_unlock` and the factory's own guardrails become a **deny** (the CTO records the item for the Owner at the next gate and carries on). Every deny stays as it is. The only stops left are human ones: a `gate-set` marking G1/G6/G8 as `approved` and `workflow-unlock.sh` still ask. H3/H4/H5 are unchanged — they hand the reason back to the agent without stalling the session. `FABER_BYPASS=off` makes the hooks ignore the session's mode.
 
 ## 13-bis. Integrations
 
@@ -338,6 +341,8 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 | `spike` | A timebox at intake; **the output is a mini-ADR**, with no implementation; it may spawn children | CTO, dev |
 | `design` | The designer leads; the developer only at implementation | designer, dev, reviewer |
 
+**Fast lane** (`lane: fast`; only `faber/scripts/lane.sh` writes `lane` and `lane_size`). The CTO proposes it with `lane.sh TASK-XXX fast <files> --lines <N>` for a `feature`, a `bug` (with a red `repro`) or a `tech-debt` with no new screen, route, event or API field and no design doubt. The script refuses, writing nothing, above `FABER_FAST_MAX_FILES` files or `FABER_FAST_MAX_LINES` lines, on a risky path (`FABER_FAST_DENY_PATHS` plus the fixed list: `.github/`, `.claude/`, `faber/`, the global specs, secrets, `FABER_PROTECTED_PATHS`, migrations, dependency manifests and lockfiles), with a new file that is not a test, with discovery, or with G1 already decided. Accepted: `lane_size.planned` and G2 `not-applicable`. The flow: a short `spec.md` and a `refinement.md` with analysis A only → `specifying → ready-for-dev` → the Owner's G1 ("fast lane" + size) → the senior-developer on Sonnet (Opus after a failed G3 or a `blocked` review) → G3 → a clean-context Opus review (G4) → the CTO's G5 with script evidence → G6 → G7 → G8. On every destination from `developed` to `pr-open`, `transition.sh` runs `lane.sh check` on the real diff (merge-base with the trunk) and records `lane_size.actual`; over the limit (size, a binary, a submodule, a symlink, risk, a new non-test file, a bug with no test, a git error) → **promoted**: `lane: full`, G1–G5 `pending`, back to `refinement` and on through the full flow, with G1 again. The CTO can also promote with `lane.sh full --reason`. A promoted demand never goes back to `fast`. A commit made after `pr-open` does not go through `lane.sh check` (the Owner's G8 still applies). `FABER_FAST_MAX_FILES=0` turns the lane off. `lane.sh` exits: 0 ok · 1 refused or blocked, nothing written · 2 usage, YAML or git · 3 promoted (from `ready-for-dev` to `pr-open`, already back in `refinement` on its own).
+
 **The demand's ID is the issue number** (`TASK-<issue#>`); with no GitHub
 (`FABER_GH=off`), a local counter in `faber/tasks/.counter`.
 
@@ -345,7 +350,7 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 
 | Problem | Mechanism |
 |---|---|
-| Loops between agents | Subagents do not invoke each other, and H5 counts invocations: **at most 2 of the same subagent for the same task without a change of input** → the 3rd becomes `blocked` + escalation; refinement with ≤ 2 rebuttals |
+| Loops between agents | Subagents do not invoke each other, and H5 counts invocations: **at most 2 of the same subagent for the same task without a change of input** → the 3rd becomes `blocked` + escalation; refinement with ≤ 2 rebuttals; 3rd review return unapproved = `review-rounds` (reset by a new G1) |
 | Circular approval | G1/G6/G8 only accept the approver in `_schema.owner`; `gate-check.sh` rejects self-approval; H1 asks for human confirmation on a `gate-set` of those gates |
 | Loss of context | `state.yaml` + `spec.md` + `decisions.md` + the handoffs on disk; `/faber-resume`; H7 |
 | Scope creep | The refinement declares the likely files; the diff is checked against the scope; the reviewer checks the diff against the spec |
@@ -363,20 +368,20 @@ CLAUDE.md                      # The CTO's constitution (lean)
 .claude/
 ├── settings.json              # permissions + the hooks' registration
 ├── agents/                    # 9 subagents
-├── skills/                    # 10 skills (<name>/SKILL.md)
+├── skills/                    # 9 skills (+ optional sonar-gate)
 ├── commands/                  # 12 commands
-└── hooks/                     # H1–H7 + faber_config.py + test-h1-h2.sh
+└── hooks/                     # H1–H8 + faber_config.py + test-h1-h2.sh
 faber/
 ├── ARCHITECTURE.md            # this document
 ├── config/faber.env           # the configuration (a single source, read by scripts and hooks)
 ├── bootstrap/                 # CONTEXT.md, modes/*.md, PERGUNTAS.md, BACKLOG.md
 ├── templates/                 # state.template.yaml · spec-*.template.md · migration · handoff · PRD/BRD · specs-global/ · requirements/
-├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · board · workflow-unlock · local-env · sonar-* · design-system-check · monitor.py · the test suites
-├── dashboard/                 # (optional) a local web kanban + telemetry
+├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · the test suites
+├── dashboard/                 # (optional: --dashboard on) a local web kanban + telemetry
 └── tasks/
     └── TASK-052/              # travels on the feature branch
         ├── state.yaml · spec.md · refinement.md · decisions.md · tasks.md · review.md
-        ├── handoffs/          # NN-<agent>-para-cto.md
+        ├── handoffs/          # NN-<agent>-to-cto.md
         └── evidence/          # NN-*.log (≤ 2 MB per file)
 @@FABER_SPECS_DIR@@/
 ├── README.md · global/00–08 · features/NN-name/SPEC.md · assets/diagrams/
@@ -384,7 +389,7 @@ faber/
 
 ## 17. Handoff contracts
 
-Every subagent finishes by writing `handoffs/NN-<agent>-para-cto.md` (H5
+Every subagent finishes by writing `handoffs/NN-<agent>-to-cto.md` (H5
 validates it):
 
 ```yaml
@@ -408,19 +413,21 @@ transition). Template: `faber/templates/handoff.template.md`.
 | Gate | Name | Approver | Objective criterion |
 |---|---|---|---|
 | G1 | Ready for Development (DoR) | **Owner** | The DoR checklist at 100% |
-| G2 | Technical consensus | CTO | No critical divergence; risks handled; ACs achievable; trade-offs recorded — or escalated |
-| G3 | Developed | gate-check | Lint + build + test green (logs in `evidence/`); commits in the convention; the diff against the scope |
+| G2 | Technical consensus | CTO | No critical divergence; risks handled; ACs achievable; trade-offs recorded — or escalated; `not-applicable` in the fast lane (`lane.sh`) |
+| G3 | Developed | gate-check | Lint + build + test green (logs in `evidence/`); commits in the convention; the diff against the scope; `gate-set.sh` only records `approved` once `gate-check.sh TASK-XXX developed` passes; fast lane: the real size and paths (`lane.sh check`); it also runs `faber/scripts/diff-scan.sh` (again on `ready-for-pr`) and checks that the evidence matches the current code (`# tree:`); these are warnings until the slug enters `FABER_GUARDS_BLOCK` |
 | G4 | Code review | CTO | An opinion with no critical blocker; the corrections closed |
 | G5 | Technical validation | CTO | E2E green **when `ui_impact: true`** (5 conditions in the log) + the ACs + the database (where applicable) + static analysis with no **new** Critical/High (Medium/Low recorded; an exception only when documented) |
 | G6 | My review | **Owner** | The environment validated by the Owner ("TASK-XXX validated") |
 | G7 | Ready for PR | CTO | The earlier gates OK; the branch updated with the trunk; the description consolidated |
 | G8 | Merge | **Owner** | Manual, on GitHub |
-| G9 | Done | CTO | The specs consolidated + the CHANGELOG + the issue closed + the branch deleted |
+| G9 | Done | CTO | The specs consolidated in the closing PR (`docs/TASK-XXX-specs`) + the CHANGELOG + the issue closed + the branch deleted |
 
 **DoR (G1):** the spec at the level of its type's template · testable ACs ·
 scenarios defined · design decisions (where applicable) · a refinement with
 consensus or with trade-offs · risks and dependencies · DevSecOps tasks ·
 `ui_impact` declared · zero open critical doubts.
+
+**G1 from `developed` to `pr-open`:** every destination in that stretch requires an approved G1, in either lane — a G1 reset by a promotion cannot be bypassed by skipping states.
 
 **DoD:** the pre-merge checklist (`04-DEPLOYMENT §10`) + G1–G9 recorded in
 `state.yaml` with their evidence.
@@ -432,12 +439,7 @@ conditions hold together: (i) the `# comando:` line matches
 `|` in the command; (v) no failure summary (`FABER_E2E_FAIL_REGEX`). A filename
 containing "e2e", or a `bash script.sh` wrapper, is not proof.
 
-**Static analysis at G5:** servers with no multi-branch analysis require a
-**mirror project per demand** (`<PROJECT_KEY>-TASK-XXX`, `sonar-task.sh`); the
-verdict (`sonar-gate.sh`) blocks on the union of Critical ∪ High, treats the
-Quality Gate as informational, applies a **ratchet** (only an issue that is new
-relative to the trunk's baseline) and ties the verdict to the commit evaluated.
-The mirror is deleted at G9.
+**Static analysis at G5:** the rules live in the sonar-gate skill (optional module); without it, the branch's CI.
 
 ## 19. Security and autonomy rules
 
@@ -458,12 +460,13 @@ through an environment variable.
 
 ## 20. Context and efficiency strategy
 
-1. **Model by risk:** Opus for the CTO, the developer, the reviewer and db-guardian; Sonnet for the PO, QA, DevSecOps, the designer and the doc-writer; **zero LLM** for the board, the evidence and gate-check.
-2. **Minimum context per invocation:** paths plus quoted excerpts; a lean `CLAUDE.md` pointing at the specs (read by section).
+1. **Model by risk:** Opus for the CTO, the developer, the reviewer and db-guardian; Sonnet for the PO, QA, DevSecOps, the designer and the doc-writer; **zero LLM** for the board, the evidence and gate-check. In the fast lane (§14) the senior-developer starts on Sonnet (`model` in the Agent call) and goes back to Opus after a failed G3 or a `blocked` review; H5 records the `model` in `invocations`.
+2. **Minimum context per invocation:** paths plus quoted excerpts; a lean `CLAUDE.md` pointing at the specs (read by section, by search: Grep or Read with `offset`/`limit`).
 3. **Progressive disclosure:** skills only when triggered.
 4. **Aggressive persistence:** everything to disk immediately; sessions are disposable.
 5. **Real parallelism:** specification (PO ∥ QA ∥ designer) and validation (QA ∥ DB ∥ devsecops).
 6. **Batched approvals:** a single request per human gate.
+7. **Short conversation, complete disk:** `evidence.sh` prints 1 line on success and, on failure, that line + the last 20 lines (the log stays complete in the file); `review-diff.sh` keeps lockfiles and generated files out of the review diff's body (the `--stat` lists them all); the CTO talks to the Owner in 1 line + a path + the decision (`CLAUDE.md` §4); H8 warns when the conversation passes `FABER_CONTEXT_WARN_TOKENS`.
 
 ## 21. Risks and mitigations
 

@@ -40,19 +40,29 @@ they cannot tell your changes from theirs.
 Then show exactly what would change, without writing anything:
 
 ```bash
-bash "$ROOT/install.sh" . --dry-run --yes --interaction "$(grep -oP '(?<=^FABER_INTERACTION=")[^"]*' faber/config/faber.env)"
+bash "$ROOT/install.sh" . --dry-run --yes
 ```
 
 ## 4. Update
 
 Re-running the installer keeps identical files, lists differing ones and
 leaves them alone. `--force` overwrites the kit's own files but **preserves**
-`faber/config/faber.env`, `faber/tasks/` and the specs folder.
+`faber/config/faber.env`, `faber/bootstrap/CONTEXT.md` (only `kit_versao`
+changes), `faber/tasks/` and the specs folder. Pass no identity flags: on a
+reinstall the installer reads owner, branches, language, interaction mode and
+validation commands from the existing `faber.env`.
 
 ```bash
-bash "$ROOT/install.sh" . --yes --force \
-  --interaction "$(grep -oP '(?<=^FABER_INTERACTION=")[^"]*' faber/config/faber.env)"
+bash "$ROOT/install.sh" . --yes --force
 ```
+
+Optional modules (sonar, dashboard) are only updated when `FABER_SONAR` /
+`FABER_DASHBOARD` are `on` in `faber.env`; files of a module that is off are
+left untouched and can be deleted (as can `faber/scripts/monitor.py` and
+`test-monitor.py` from older versions, and `faber/dashboard/` when
+`FABER_DASHBOARD` is `off`). To turn a module on or off in an installed
+project, edit `FABER_SONAR` / `FABER_DASHBOARD` in `faber.env` first: the
+`--sonar`/`--dashboard` flags do not rewrite `faber.env`.
 
 State clearly, before running it: `--force` discards any local edits the user
 made to Faber's own agents, skills, commands or hooks. If they customised the
@@ -62,9 +72,10 @@ factory, list the files that differ and let them decide file by file instead.
 
 ```bash
 bash .claude/hooks/test-h1-h2.sh | tail -1
+bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 git diff --stat
 ```
 
-Report what changed, what was preserved, and whether both suites are green.
+Report what changed, what was preserved, and whether the three suites are green.
 Tell the user to restart Claude Code so the updated commands and agents load.

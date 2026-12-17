@@ -18,6 +18,6 @@ brainstorm. A fábrica está instalada, mas não tem do que partir.
    arquivos de entrada) e siga o playbook correspondente.
 3. Se o Owner só quiser abrir uma primeira demanda sem base de conhecimento:
    explique que a fábrica funciona melhor com specs, mas é possível — marque o
-   bootstrap como `concluido (mínimo)` e deixe as globais como esqueleto com
+   bootstrap como `done (mínimo)` e deixe as globais como esqueleto com
    `[A DEFINIR]`; a primeira demanda `feature` vai exigir do PO um esforço
    maior de clarificação (§6.2).

@@ -47,8 +47,11 @@ conhecimento, configuração e backlog.
 - Ajuste `faber/config/faber.env` ao que descobrir (comandos reais de lint/
   build/test, dir de migrations, paths protegidos, E2E) — sempre listando as
   mudanças propostas para o Owner confirmar (H2 pede confirmação).
-- Atualize `faber/ARCHITECTURE.md §2` (cenário) e `CLAUDE.md §6` (ponteiros)
+- Atualize `faber/ARCHITECTURE.md §2` (cenário) e `CLAUDE.md §7` (ponteiros)
   com o que for específico do projeto — sem mudar regras nem numeração.
+- Regras do projeto para os agentes (constituição, CLAUDE.md anterior/§9) vão em
+  `@@FABER_SPECS_DIR@@/global/08-AGENT-PLAYBOOK.md §3` e `06-CONVENTIONS.md`: os
+  subagentes não leem o CLAUDE.md.
 - Idioma: `FABER_LANG`.
 
 ## 2. Encerramento (todos os modos)
@@ -61,9 +64,10 @@ conhecimento, configuração e backlog.
 4. Push da branch e PR `faber/bootstrap → @@FABER_TRUNK@@` com o resumo
    (o merge é o **gate de fundação**, do Owner). Com `FABER_GH=off`: deixe a
    branch pronta e diga como mesclar.
-5. Reporte em um único bloco: o que foi gerado (paths), as `[PROPOSTA]` que
-   precisam de confirmação, as perguntas abertas e o próximo passo
-   (`/faber-task <primeira demanda do backlog>`).
+5. Reporte em um único bloco (CLAUDE.md §4, *Como falar com o Owner*): o resultado em 1 linha, o
+   path `faber/bootstrap/CONTEXT.md` (o que foi gerado), as `[PROPOSTA]` e as
+   perguntas que pedem decisão (texto completo em `PERGUNTAS.md`) e o próximo
+   passo (`/faber-task <primeira demanda do backlog>`).
 
 ## 3. Interação
 

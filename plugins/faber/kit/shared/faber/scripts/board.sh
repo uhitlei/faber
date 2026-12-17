@@ -8,18 +8,19 @@
 #   FABER_GH=off     → tudo vira no-op silencioso (exit 0): sem GitHub, a
 #                        fonte de verdade é só o state.yaml.
 #   FABER_BOARD=off  → labels e comentários na issue continuam; o Projects v2
-#                        não é tocado (move só troca a label estado:*).
+#                        não é tocado (move só troca a label state:*).
 #   FABER_GH_REPO    → owner/repo (vazio = descoberto do remote).
 #   FABER_GH_PROJECT_TITLE → título exato do Project v2 (FABER_BOARD=on).
 #
 # Subcomandos:
 #   repo                     imprime owner/repo resolvido
 #   ids                      (re)descobre os IDs do Project e grava board-ids.env
-#   bootstrap-labels         cria/atualiza as labels 'faber' + 'estado:*'
+#   bootstrap-labels         cria/atualiza as labels 'faber' + 'state:*'
+#                            (uma por estado de _schema.states)
 #   add <issue#>             adiciona a issue ao board (no-op se já está)
 #   move  <issue#> <estado>  move para a coluna do estado (§6.1, lendo
-#                            _schema.colunas_board) + troca a label estado:<fino>
-#   label <issue#> <estado>  só troca a label estado:<fino>
+#                            _schema.board_columns) + troca a label state:<fino>
+#   label <issue#> <estado>  só troca a label state:<fino>
 #   comment <issue#> <msg>  comenta na issue
 #   comment-file <issue#> <path>  comenta na issue com o corpo de um arquivo
 #   status <issue#>          mostra coluna do board + labels atuais
@@ -147,18 +148,23 @@ for f in json.load(open(sys.argv[1]))['fields']:
 }
 
 cmd_bootstrap_labels() {
+  # estados lidos do _schema (fonte única): a label criada aqui é a mesma
+  # 'state:<estado>' que o cmd_label aplica.
+  local e estados n=0
+  estados=$(yaml_to_json "$TEMPLATE" | python3 -c "
+import json, sys
+print(' '.join(json.load(sys.stdin)['_schema']['states']))")
+  [ -n "$estados" ] || falha_board "não foi possível ler _schema.states (python3+PyYAML ou ruby necessários)"
   gh label create "faber" --repo "$REPO" --color "1D76DB" \
     --description "Gerenciada pela fábrica de software" --force >/dev/null \
     || falha_board "label faber"
-  local e
-  for e in intake clarification specifying refinement ready-for-dev \
-           in-development developed code-review validation minha-avaliacao \
-           ready-for-pr pr-open 'done' blocked cancelled; do
+  for e in $estados; do
     gh label create "state:$e" --repo "$REPO" --color "6E7781" \
       --description "Estado fino da demanda (§6.2)" --force >/dev/null \
-      || falha_board "label estado:$e"
+      || falha_board "label state:$e"
+    n=$((n + 1))
   done
-  echo "bootstrap-labels: faber + 15 estado:* ok (idempotente via --force)"
+  echo "bootstrap-labels: faber + $n state:* ok (idempotente via --force)"
 }
 
 cmd_add() {
@@ -183,22 +189,22 @@ cmd_label() {
   remover=$(printf '%s\n' "$atuais" | grep '^state:' | grep -v "^state:$estado$" || true)
   while IFS= read -r l; do [ -n "$l" ] && flags+=(--remove-label "$l"); done <<< "$remover"
   if printf '%s\n' "$atuais" | grep -q "^state:$estado$" && [ ${#flags[@]} -eq 0 ]; then
-    echo "label: #$issue já tem estado:$estado (idempotente, nada a fazer)"
+    echo "label: #$issue já tem state:$estado (idempotente, nada a fazer)"
     return 0
   fi
   gh issue edit "$issue" --repo "$REPO" --add-label "state:$estado" \
     ${flags[@]+"${flags[@]}"} >/dev/null \
     || falha_board "issue edit (labels) falhou para #$issue — labels existem? (board.sh bootstrap-labels)"
-  echo "label: #$issue -> estado:$estado"
+  echo "label: #$issue -> state:$estado"
 }
 
 cmd_mover() {
   local issue="$1" estado="$2" coluna chave opt linha item_id status_atual
   coluna=$(coluna_do_estado "$estado")
-  [ -n "$coluna" ] || falha_board "não foi possível ler _schema.colunas_board (python3+PyYAML ou ruby necessários)"
+  [ -n "$coluna" ] || falha_board "não foi possível ler _schema.board_columns (python3+PyYAML ou ruby necessários)"
   case "$coluna" in
     ESTADO_INVALIDO) echo "ERRO: estado '$estado' não existe no _schema (§6.2)"; exit 1 ;;
-    SEM_COLUNA) echo "mover: estado '$estado' não tem coluna (issue é fechada; §6.2)"; cmd_label "$issue" "$estado"; return 0 ;;
+    SEM_COLUNA) echo "move: estado '$estado' não tem coluna (issue é fechada; §6.2)"; cmd_label "$issue" "$estado"; return 0 ;;
   esac
   if [ "$FABER_BOARD" != "on" ]; then
     cmd_label "$issue" "$estado"; return 0
@@ -218,12 +224,12 @@ cmd_mover() {
   status_atual="${linha#*$'\t'}"
 
   if [ "$status_atual" = "$coluna" ]; then
-    echo "mover: #$issue já está em '$coluna' (idempotente, nada a fazer)"
+    echo "move: #$issue já está em '$coluna' (idempotente, nada a fazer)"
   else
     gh project item-edit --id "$item_id" --project-id "$BOARD_PROJECT_ID" \
       --field-id "$BOARD_STATUS_FIELD_ID" --single-select-option-id "$opt" >/dev/null \
       || falha_board "item-edit falhou para #$issue"
-    echo "mover: #$issue '${status_atual:-—}' -> '$coluna' (estado: $estado)"
+    echo "move: #$issue '${status_atual:-—}' -> '$coluna' (estado: $estado)"
   fi
   cmd_label "$issue" "$estado"
 }
@@ -232,7 +238,7 @@ cmd_comentar() {
   local issue="$1"; shift
   gh issue comment "$issue" --repo "$REPO" --body "$*" >/dev/null \
     || falha_board "comentário falhou para #$issue"
-  echo "comentar: #$issue ok"
+  echo "comment: #$issue ok"
 }
 
 cmd_comentar_arquivo() {
@@ -240,7 +246,7 @@ cmd_comentar_arquivo() {
   [ -s "$arquivo" ] || falha_board "arquivo '$arquivo' inexistente ou vazio"
   gh issue comment "$issue" --repo "$REPO" --body-file "$arquivo" >/dev/null \
     || falha_board "comentário (arquivo) falhou para #$issue"
-  echo "comentar-arquivo: #$issue ok ($arquivo)"
+  echo "comment-file: #$issue ok ($arquivo)"
 }
 
 cmd_status() {
@@ -267,5 +273,5 @@ case "$cmd" in
   comment) [ $# -ge 3 ] || { echo "uso: board.sh comment <issue#> <msg>"; exit 1; }; issue="$2"; shift 2; cmd_comentar "$issue" "$@" ;;
   comment-file) [ $# -ge 3 ] || { echo "uso: board.sh comment-file <issue#> <path>"; exit 1; }; cmd_comentar_arquivo "$2" "$3" ;;
   status)   [ $# -ge 2 ] || { echo "uso: board.sh status <issue#>"; exit 1; }; cmd_status "$2" ;;
-  *) echo "uso: board.sh {repo|ids|bootstrap-labels|add|mover|label|comentar|comentar-arquivo|status} ..."; exit 1 ;;
+  *) echo "uso: board.sh {repo|ids|bootstrap-labels|add|move|label|comment|comment-file|status} ..."; exit 1 ;;
 esac

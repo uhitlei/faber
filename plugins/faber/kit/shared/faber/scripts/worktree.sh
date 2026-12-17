@@ -8,14 +8,18 @@
 #   worktree.sh open  <TASK-XXX|XXX>   cria/reusa o worktree e mescla o trunk
 #   worktree.sh close <TASK-XXX|XXX>   remove o worktree (guarda anti-perda)
 #   worktree.sh clean <TASK-XXX|XXX>   pós-merge: fecha o worktree E APAGA a
-#                                         branch (local + remota) — só se ela já
-#                                         estiver mergeada no trunk
+#                                         branch (local + remota) — só se nenhum
+#                                         commit dela ficar só nela
+#   worktree.sh overlap <TASK-XXX|XXX>  avisa se outra demanda ativa altera os
+#                                         mesmos arquivos (nunca trava; exit 0)
 #   worktree.sh list                    lista os worktrees de demanda ativos
 #
 # clean é o passo de faxina do G9/done (§6 estado 13, §18-G9): uma demanda
 # concluída não deixa branch para trás. A guarda é fail-closed — se a branch
-# NÃO for ancestral de <remote>/<trunk>, o comando recusa e não apaga nada; o
-# merge é sempre do Owner (G8), então "não mergeada" = "ainda tem trabalho vivo".
+# remota tiver commit fora de <remote>/<trunk> (sem o merge do Owner, G8), ou a
+# local tiver commit fora do trunk e da branch de fechamento docs/TASK-XXX-specs
+# local, o comando recusa e não apaga nada. Os commits de depois do merge (G8,
+# G9, done) chegam ao trunk pela PR dessa branch.
 # Idempotente: branch já apagada = nada a fazer.
 #
 # open resolve a branch nesta ordem: 1) feature/TASK-XXX local · 2)
@@ -27,7 +31,7 @@
 # sobrevivem ao `close` — só o checkout descartável é removido.
 #
 # Exit: 0 ok · 1 erro de uso/demanda inexistente/worktree sujo · 2 branch não
-#       mergeada (limpar recusa) · 3 conflito de merge.
+#       mergeada (clean recusa) · 3 conflito de merge.
 # =============================================================================
 set -u
 
@@ -37,10 +41,10 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 faber_require_install
 
 GIT_COMMON=$(git rev-parse --git-common-dir 2>/dev/null) || { echo "ERRO: fora de um repositório git"; exit 1; }
-MAIN_ROOT=$(cd "$(dirname "$GIT_COMMON")" && pwd)
+MAIN_ROOT=$(cd "$(dirname "$GIT_COMMON")" && pwd -P)   # -P: o git lista worktrees pelo caminho real
 WT_BASE="$MAIN_ROOT/.claude/worktrees"
 
-uso() { echo "uso: worktree.sh {abrir|fechar|limpar|listar} [TASK-XXX]"; exit 1; }
+uso() { echo "uso: worktree.sh {open|close|clean|overlap|list} [TASK-XXX]"; exit 1; }
 
 TRUNK="${FABER_TRUNK}"; REMOTE="${FABER_REMOTE}"
 OWNER_NOME="${FABER_OWNER_NAME}"
@@ -128,19 +132,28 @@ case "$cmd" in
       echo "OK: branch $BRANCH não existe mais (local nem remota) — nada a fazer"; exit 0
     fi
 
-    ref_check="refs/heads/$BRANCH"; [ "$tem_remota" -eq 1 ] && ref_check="refs/remotes/$REMOTE/$BRANCH"
-    if ! git merge-base --is-ancestor "$ref_check" "$TREF"; then
-      echo "ERRO: $BRANCH NÃO está mergeada em $TREF — recuso apagar."
-      echo "      Commits ainda fora do trunk:"
-      git log --oneline "$TREF..$ref_check" | head -5 | sed 's/^/        /'
-      echo "      O merge é de $OWNER_NOME (G8). Se a demanda foi cancelada, apague à mão, deliberadamente."
+    # nenhum commit pode sumir com a branch. A remota é a PR do Owner: tem de
+    # estar toda no trunk (o merge do G8). A local pode ter ainda o pr-open, que
+    # a branch de fechamento docs/TASK-XXX-specs leva ao trunk pela PR dela.
+    DOCS="refs/heads/docs/$TASK-specs"; git show-ref --verify --quiet "$DOCS" || DOCS=""
+    for ref_check in "refs/remotes/$REMOTE/$BRANCH" "refs/heads/$BRANCH"; do
+      git show-ref --verify --quiet "$ref_check" || continue
+      alem=$DOCS; case "$ref_check" in (refs/remotes/*) alem="" ;; esac
+      # shellcheck disable=SC2086
+      fora=$(git log --oneline "$ref_check" --not "$TREF" $alem) || { echo "ERRO: git log falhou em $ref_check — recuso apagar"; exit 2; }
+      [ -z "$fora" ] && continue
+      echo "ERRO: ${ref_check#refs/*/} tem commit fora de $TREF${alem:+ e de ${alem#refs/heads/}} — recuso apagar."
+      printf '%s\n' "$fora" | head -5 | sed 's/^/        /'
+      echo "      O merge é de $OWNER_NOME (G8); depois dele, G8, G9 e done vão na branch docs/$TASK-specs (PR de fechamento)."
+      echo "      Se a demanda foi cancelada, apague à mão, deliberadamente."
       exit 2
-    fi
+    done
 
     if git worktree list --porcelain | grep -qx "worktree $WT"; then
       if [ -n "$(cd "$WT" && git status --porcelain)" ]; then
         echo "ERRO: worktree $WT tem mudanças não-commitadas — commite ou descarte antes de limpar"; exit 1
       fi
+      cd "$MAIN_ROOT" || exit 1   # rodado de dentro do worktree, o cwd sumiria com ele
       git worktree remove "$WT" || { echo "ERRO: git worktree remove falhou"; exit 1; }
       git worktree prune
       echo "worktree removido: $WT"
@@ -148,7 +161,7 @@ case "$cmd" in
 
     if [ "$tem_local" -eq 1 ]; then
       # -D de propósito: `-d` valida contra o HEAD do checkout principal, não
-      # contra o trunk; quem autoriza é a guarda --is-ancestor acima.
+      # contra o trunk; quem autoriza é o laço acima (trunk + docs/TASK-XXX-specs local).
       git branch -D "$BRANCH" >/dev/null || { echo "ERRO: git branch -D falhou"; exit 1; }
       echo "branch local apagada: $BRANCH"
     fi
@@ -157,7 +170,24 @@ case "$cmd" in
       echo "branch remota apagada: $REMOTE/$BRANCH"
     fi
 
-    echo "OK: $TASK limpa — worktree e branch removidos (histórico preservado no trunk)"
+    echo "OK: $TASK limpa — worktree e branch removidos (commits preservados no trunk ou na docs/$TASK-specs)"
+    ;;
+
+  overlap)
+    # aviso, nunca trava: arquivos que esta demanda e outra demanda ativa alteram
+    # em relação ao trunk. ponytail: só branches locais e só nome de arquivo;
+    # `git merge-tree` entre os pares se o aviso gerar ruído.
+    resolve_tarefa "${1:-}"
+    TREF=$(trunk_ref); [ -n "$TREF" ] || exit 0
+    alterados() { git diff --name-only "$TREF...$1" -- ':(top,exclude)faber/tasks' 2>/dev/null | sort; }
+    MEUS=$(alterados "$BRANCH"); [ -n "$MEUS" ] || exit 0
+    git for-each-ref --format='%(refname:short)' 'refs/heads/feature/TASK-*' | while read -r outra; do
+      [ "$outra" = "$BRANCH" ] && continue
+      git show "$outra:faber/tasks/${outra#feature/}/state.yaml" 2>/dev/null | grep -qE '^state: (done|cancelled)$' && continue
+      comuns=$(alterados "$outra" | comm -12 - <(printf '%s\n' "$MEUS") | head -8 | tr '\n' ' ')
+      [ -z "$comuns" ] || echo "AVISO: $TASK e ${outra#feature/} alteram os mesmos arquivos: $comuns— combine a ordem de merge com $OWNER_NOME no próximo gate."
+    done
+    exit 0
     ;;
 
   list)

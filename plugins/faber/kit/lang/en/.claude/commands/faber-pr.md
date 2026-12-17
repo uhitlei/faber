@@ -37,7 +37,7 @@ Merging the PR (G8) is **always the Owner's, on GitHub** — you never merge.
    (with `FABER_GH=off`: write the description to `faber/tasks/TASK-XXX/pr.md`
    and pass `--pr pr.md` on the transition.)
 8. **Transition:** `faber/scripts/transition.sh TASK-XXX pr-open --pr "<the PR url>"`
-9. **Report to the Owner:** the PR link + a 3-line summary + a reminder that the
+9. **Report to the Owner** (CLAUDE.md §4, *How to talk to the Owner*): the PR link in 1 line + a reminder that the
    merge (G8) is theirs; after the merge, follow the post-G8 steps in
    `/faber-approve` (G9 → done).
 

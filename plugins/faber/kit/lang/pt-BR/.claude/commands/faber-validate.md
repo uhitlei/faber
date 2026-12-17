@@ -20,7 +20,7 @@ pare e reporte o que falta — nunca pule validação técnica).
      Owner para iniciá-la):
      `faber/scripts/evidence.sh TASK-XXX reset-local -- faber/scripts/local-env.sh reset`
      `faber/scripts/evidence.sh TASK-XXX seed-local -- faber/scripts/local-env.sh seed`
-   - Sempre: `faber/scripts/evidence.sh TASK-XXX build-validacao -- @@FABER_CMD_BUILD@@`
+   - Sempre: `faber/scripts/evidence.sh TASK-XXX build-validation -- @@FABER_CMD_BUILD@@`
    - Suba o que o Owner precisar para testar (ex.: servidor de dev — informe a
      URL; processos longos em background, nunca bloqueie a sessão).
 3. **Roteiro de teste** a partir dos ACs da `spec.md`: passo a passo clicável
@@ -37,7 +37,7 @@ pare e reporte o que falta — nunca pule validação técnica).
 
    Postar: `faber/scripts/board.sh comment-file <issue#> faber/tasks/TASK-XXX/validation-g6.md`
    (com `FABER_GH=off`, o arquivo em disco é a fonte — aponte o path no chat).
-5. **Batch no chat:** aponte para o comentário da issue (fonte única) + a frase
+5. **Batch no chat** (CLAUDE.md §4, *Como falar com o Owner*): aponte para o comentário da issue (fonte única) + a frase
    de aprovação esperada: responda **"TASK-XXX validada"** (G6 aprovado — siga
    com `/faber-approve TASK-XXX G6`) ou **reprove com o motivo**.
 6. **Se reprovar:** registre o motivo e regrida:

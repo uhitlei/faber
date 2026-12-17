@@ -15,8 +15,9 @@
 # configurado e se as variáveis de conexão visíveis (DATABASE_URL, DB_URL,
 # *_DB_URL) — quando existirem — apontarem para 127.0.0.1/localhost. Isto é
 # defesa em profundidade: o H1 já barra refs remotos em qualquer comando.
-# Exit: 0 ok · 1 guard/uso · 2 módulo desligado/comando não configurado ·
-#       3 não executado (dependência indisponível) · outro = exit do comando.
+# Módulo desligado ou comando não configurado = VERDICT=not-executed +
+# REASON=<motivo> (mesmo contrato do sonar-gate.sh e do design-system-check.sh).
+# Exit: 0 ok · 1 guard/uso · 3 not-executed · outro = exit do comando.
 # =============================================================================
 set -u
 
@@ -26,13 +27,15 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 faber_require_install
 cd "$FABER_ROOT" || exit 2
 
-[ "$FABER_LOCAL_ENV" = "on" ] || { echo "NAO_EXECUTADO: módulo local-env desligado (FABER_LOCAL_ENV=off em faber/config/faber.env)"; exit 2; }
+nao_executado() { echo "VERDICT=not-executed"; echo "REASON=$1"; exit 3; }
+[ "$FABER_LOCAL_ENV" = "on" ] || nao_executado "módulo local-env desligado (FABER_LOCAL_ENV=off em faber/config/faber.env)"
 
-cmd_de() {  # cmd_de <NOME> -> imprime o comando configurado ou falha
-  local var="FABER_CMD_LOCAL_$1" val
-  val="${!var:-}"
-  [ -n "$val" ] || { echo "NAO_EXECUTADO: $var não configurado em faber/config/faber.env"; exit 2; }
-  echo "$val"
+# cmd_de <NOME> -> põe em CMD o comando configurado, ou not-executed. Sem
+# subshell de propósito: dentro de $( ) o exit não encerraria o script.
+cmd_de() {
+  local var="FABER_CMD_LOCAL_$1"
+  CMD="${!var:-}"
+  [ -n "$CMD" ] || nao_executado "$var não configurado em faber/config/faber.env"
 }
 
 guard_local() {  # guard_local <comando>
@@ -59,11 +62,11 @@ roda() {  # roda <rótulo> <comando>
 }
 
 case "${1:-}" in
-  up)     roda up "$(cmd_de UP)" ;;
-  status) roda status "$(cmd_de STATUS)" ;;
-  stop)   roda stop "$(cmd_de STOP)" ;;
-  reset)  c=$(cmd_de RESET) || exit $?; guard_local "$c" || exit 1; roda reset "$c" ;;
-  seed)   c=$(cmd_de SEED)  || exit $?; guard_local "$c" || exit 1; roda seed "$c" ;;
+  up)     cmd_de UP;     roda up "$CMD" ;;
+  status) cmd_de STATUS; roda status "$CMD" ;;
+  stop)   cmd_de STOP;   roda stop "$CMD" ;;
+  reset)  cmd_de RESET; guard_local "$CMD" || exit 1; roda reset "$CMD" ;;
+  seed)   cmd_de SEED;  guard_local "$CMD" || exit 1; roda seed "$CMD" ;;
   report)
     echo "== local-env report ($(date +%Y-%m-%dT%H:%M:%S%z)) =="
     for k in UP STATUS RESET SEED STOP; do v="FABER_CMD_LOCAL_$k"; echo "$v=${!v:-<não configurado>}"; done

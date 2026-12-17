@@ -44,4 +44,4 @@ refinement onward; `design` with the UX-impact section at its centre).
    @@FABER_OWNER_NAME@@; stopping always beats advancing with a doubt (§6.2).
    The PO never invents a business rule.
 7. The spec is alive: changes during refinement or development are edited in
-   `spec.md` itself, with a record in the demand's `history` / `decisions.md`.
+   `spec.md` itself, with a record in the demand's `decisions.md`.

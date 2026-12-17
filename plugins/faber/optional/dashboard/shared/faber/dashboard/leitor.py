@@ -8,12 +8,12 @@
 # Por que multi-fonte (RN-13 / AC-1): não existe "a pasta faber/tasks/".
 # A mesma demanda tem cópias em vários checkouts (worktrees do /faber-resume) e em
 # várias refs do git, e elas DIVERGEM. Ler um diretório só entrega um Kanban
-# errado com cara de certo. A cópia autoritativa é a de maior `atualizada_em`,
+# errado com cara de certo. A cópia autoritativa é a de maior `updated_at`,
 # varridas todas as fontes.
 #
 # Por que validar contra lista fechada (AC-10): os scripts da fábrica
 # gravam state.yaml sem tmp+rename, então um arquivo lido no meio da escrita
-# PARSEIA COM SUCESSO e devolve `estado: 'refi'`. Estado fora dos 15 do
+# PARSEIA COM SUCESSO e devolve `state: 'refi'`. Estado fora dos 15 do
 # state.template.yaml é LEITURA INVÁLIDA, nunca estado.
 #
 # Fonte que falha é DECLARADA, nunca inferida (regra da fábrica): `projetar`
@@ -26,7 +26,7 @@
 # =============================================================================
 """Leitura multi-fonte dos state.yaml da fábrica e projeção do Kanban."""
 
-import importlib.util
+import re
 import subprocess
 import sys
 import time
@@ -48,37 +48,37 @@ try:  # libyaml: ~9x mais rápido; ausente em algum ambiente, o puro-Python serv
 except ImportError:  # pragma: no cover - depende do build do PyYAML
     from yaml import SafeLoader as _Loader
 
-# ── Reuso do monitor.py ──────────────────────────────────────────────────────
-# Importado como módulo, JAMAIS editado: dele vêm a ordem dos gates, a regra da
-# fila do Owner, o status de gate e a numeração de TASK. Recriar essas
-# regras aqui seria dívida garantida.
 _AQUI = Path(__file__).resolve().parent
 
-
-def _carregar_monitor(caminho):
-    """Importa monitor.py por caminho. Ausência vira mensagem útil.
-
-    Sem a checagem, `monitor.py` fora do lugar rebentava num `AttributeError`
-    cru de dentro do importlib, sem dizer o que faltava nem onde.
-    """
-    caminho = Path(caminho)
-    spec = importlib.util.spec_from_file_location("monitor", caminho)
-    if spec is None or spec.loader is None or not caminho.is_file():
-        raise ImportError(
-            "o dashboard reusa as regras de gates de monitor.py e não o "
-            "encontrou em %s" % caminho
-        )
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
-    return modulo
+# ── Regras de gate (antes no monitor.py) ─────────────────────────────────────
+GATES_ORDEM = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"]
+FILA_OWNER = {"ready-for-dev": "G1", "my-review": "G6", "pr-open": "G8"}  # = /faber-status
+_RE_TAREFA = re.compile(r"^TASK-(\d+)$")
 
 
-monitor = _carregar_monitor(_AQUI.parent / "scripts" / "monitor.py")
+def numero_tarefa(nome):
+    m = _RE_TAREFA.match(str(nome))
+    return int(m.group(1)) if m else None
 
-GATES_ORDEM = monitor.GATES_ORDEM
-numero_tarefa = monitor.numero_tarefa
-status_gate = monitor.status_gate
-aguarda_owner = monitor.aguarda_owner
+
+def status_gate(demanda, gate):
+    info = (demanda.get("gates") or {}).get(gate)
+    return str(info.get("status")) if isinstance(info, dict) and info.get("status") else None
+
+
+def gate_corrente(demanda):
+    if demanda.get("erro"):
+        return None
+    return next((g for g in GATES_ORDEM if status_gate(demanda, g) == "pending"), None)
+
+
+def aguarda_owner(demanda):
+    """Fila do Owner por ESTADO (D-1): blocked/cancelled e refinement nunca entram."""
+    if demanda.get("erro"):
+        return None
+    gate = FILA_OWNER.get(demanda.get("state"))
+    return gate if gate and status_gate(demanda, gate) == "pending" else None
+
 
 TEMPLATE_PADRAO = _AQUI.parent / "templates" / "state.template.yaml"
 TIMEOUT_GIT = 20  # segundos por chamada de git; nenhuma delas é interativa
@@ -231,7 +231,7 @@ _EPOCA = datetime.min.replace(tzinfo=timezone.utc)
 
 
 def chave_resolucao(copia):
-    """Ordem de precedência: `atualizada_em` > histórico mais longo > checkout.
+    """Ordem de precedência: `updated_at` > histórico mais longo > checkout.
 
     O critério primário é RN-13. Os desempates só existem para tornar o
     resultado determinístico quando duas cópias carimbam o mesmo instante.
@@ -546,7 +546,7 @@ def montar_demanda(nome, copias, esquema):
     estados = sorted({c["estado"] for c in copias if c.get("valido")})
     d["estados_divergentes"] = estados if len(estados) > 1 else []
     d["coluna"] = esquema.coluna_de(d["estado"]) if d.get("valido") else None
-    d["gate_corrente"] = monitor.gate_corrente(d) if d.get("valido") else None
+    d["gate_corrente"] = gate_corrente(d) if d.get("valido") else None
     d["aguarda_owner"] = aguarda_owner(d) if d.get("valido") else None
     d["agente"] = agente_atuante(d)
     d["destaque"] = d["estado"] if d.get("valido") and d["estado"] in ("clarification", "blocked") else ""
