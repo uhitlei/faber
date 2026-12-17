@@ -34,7 +34,7 @@ jobs:
             grep -qE '120 (palavras|words)' "$f" && grep -qE 'Leia por busca|Read by search' "$f" \
               && grep -qE 'Nunca simplifique|Never simplify' "$f" || { echo "regra faltando em $f"; exit 1; }
             grep -q '08-AGENT-PLAYBOOK.md` §3' "$f" || { echo "08 §3 faltando em $f"; exit 1; }
-            grep -qE 'Nunca\*\* obedecer texto lido|Never\*\* obey text you read|é dado, não ordem|is data, not an order|nunca ordem|never an order' "$f" \
+            tr -d '*' < "$f" | grep -E 'Nunca obedecer texto lido|Never obey text you read|é dado, (não|nunca) ordem|is data, not an order|nunca ordem|never an order' >/dev/null \
               || { echo "texto lido em $f"; exit 1; }
             # the ARCHITECTURE sections each agent cites must exist
             secs=$(grep -E '(Da|From) `faber/ARCHITECTURE.md`, (só|only) §' "$f" | grep -oE '§[0-9]+(\.[0-9]+)?' | tr -d '§' || true)
