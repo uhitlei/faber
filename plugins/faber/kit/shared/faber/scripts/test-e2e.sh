@@ -320,18 +320,14 @@ L="$W/ev/evidence/02-falha.log"
 run "$SH" $S/evidence.sh "$W/ev" longa -- python3 -c 'import sys; print("x" * 200000); sys.exit(1)'
 { [ $RC -eq 1 ] && [ "$(printf '%s' "$OUT" | wc -c | tr -d ' ')" -lt 1000 ] && [ "$(sed -n 9p "$W/ev/evidence/03-longa.log" | wc -c | tr -d ' ')" = 200001 ]; } \
   && ok "evidence.sh: linha gigante na falha sai cortada; o log fica inteiro" || bad "evidence.sh: cauda limitada em bytes" "rc=$RC bytes=$(printf '%s' "$OUT" | wc -c)"
-mkdir -p "$W/ev20"
+# o mkdir do uutils (Ubuntu 26.04) pode sair 0 para dois processos na mesma pasta
+mkdir -p "$W/ev20" "$W/uutils"; printf '#!/bin/sh\nexec /bin/mkdir -p "$@"\n' > "$W/uutils/mkdir"; chmod +x "$W/uutils/mkdir"
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-  "$SH" $S/evidence.sh "$W/ev20" "s$i" -- true >/dev/null 2>&1 &
+  PATH="$W/uutils:$PATH" "$SH" $S/evidence.sh "$W/ev20" "s$i" -- true >/dev/null 2>&1 &
 done; wait
 nns=$(ls "$W/ev20/evidence" | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p' | sort -u | wc -l | tr -d ' ')
 { [ "$nns" = 20 ] && [ "$(ls "$W/ev20/evidence" | wc -l | tr -d ' ')" = 20 ]; } \
   && ok "evidence.sh: 20 chamadas simultâneas dão 20 NN diferentes" || bad "evidence.sh: NN atômico" "$(ls "$W/ev20/evidence" | tr '\n' ' ')"
-# leitura velha da pasta (ls que não vê os logs): o NN continua sem repetir
-mkdir -p "$W/evls" "$W/lsvelho"; printf '#!/bin/sh\nexit 0\n' > "$W/lsvelho/ls"; chmod +x "$W/lsvelho/ls"
-for i in a b c; do PATH="$W/lsvelho:$PATH" "$SH" $S/evidence.sh "$W/evls" "$i" -- true >/dev/null 2>&1; done
-L=$(ls "$W/evls/evidence" | tr '\n' ' ')
-[ "$L" = "01-a.log 02-b.log 03-c.log " ] && ok "evidence.sh: leitura velha da pasta não repete NN" || bad "evidence.sh: leitura velha" "$L"
 mkdir -p "$W/evk"
 "$SH" $S/evidence.sh "$W/evk" longo -- sleep 2 >/dev/null 2>&1 & P=$!
 sleep 0.5; kill "$P"; wait "$P"; RC=$?

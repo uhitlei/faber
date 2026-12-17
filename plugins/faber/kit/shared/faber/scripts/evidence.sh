@@ -40,16 +40,22 @@ else echo "ERRO: pasta da demanda não encontrada ($ALVO)"; exit 1; fi
 EV="$PASTA/evidence"; mkdir -p "$EV"
 
 # NN = maior prefixo numérico + 1, reservado com uma ficha (pasta vazia) por
-# número. mkdir é atômico e a ficha nunca é devolvida: mesmo com leitura velha da
-# pasta, dois agentes em paralelo não pegam o mesmo NN. O git ignora pasta vazia.
-[ -w "$EV" ] || { echo "ERRO: sem escrita em $EV"; exit 1; }
-N=$(ls "$EV" 2>/dev/null | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p' | sort -n | tail -1)
-N=$(( 10#${N:-0} + 1 ))
-until mkdir "$EV/.nn-$N" 2>/dev/null; do
-  [ -d "$EV/.nn-$N" ] || { echo "ERRO: não consegui reservar um número em $EV"; exit 1; }
-  N=$((N+1))
-done
-NN=$(printf '%02d' "$N")
+# número, que nunca é devolvida: dois agentes em paralelo não pegam o mesmo NN.
+# os.mkdir e não o comando mkdir: o do uutils (Ubuntu 26.04) pode sair 0 para dois
+# processos que criam a mesma pasta. O git ignora pasta vazia.
+NN=$(python3 - "$EV" <<'PY'
+import os, re, sys
+ev = sys.argv[1]
+n = 1 + max([int(m.group(1)) for m in (re.match(r"([0-9]+)-", f) for f in os.listdir(ev)) if m], default=0)
+while True:
+    try:
+        os.mkdir(os.path.join(ev, f".nn-{n}"))
+        break
+    except FileExistsError:
+        n += 1
+print(f"{n:02d}")
+PY
+) || { echo "ERRO: não consegui reservar um número em $EV"; exit 1; }
 LOG="$EV/$NN-$SLUG.log"
 : > "$LOG"
 
