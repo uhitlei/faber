@@ -30,6 +30,9 @@ for f in arqs:
     for m in INVIS.finditer(t):
         if m.start() or m.group() != chr(0xFEFF):
             falha(f, f"hidden character U+{ord(m.group()):04X} on line {t.count(chr(10), 0, m.start()) + 1}")
+    # bash 3.2 in a UTF-8 locale takes the byte after $var as part of the name: ${var} there
+    for m in re.finditer(r"(?<!\\)\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])", t) if f.endswith(".sh") else ():
+        falha(f, f"{m.group()} glued to a non-ASCII character on line {t.count(chr(10), 0, m.start()) + 1}, use braces")
     corpos = [(1, t)] if f.endswith(".py") else [(t.count("\n", 0, m.start()) + 2, m.group(2)) for m in HEREDOC.finditer(t)] if f.endswith(".sh") else []
     for ini, src in corpos:
         try:

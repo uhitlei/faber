@@ -190,6 +190,7 @@ jobs:
           plant 'broken reference faber/scripts/nao-existe.sh' "echo 'see faber/scripts/nao-existe.sh' >> $A"
           plant 'exists in one language only' 'rm plugins/faber/kit/lang/en/.claude/commands/faber-spike.md'
           plant 'python syntax' "printf '%s\n' \"python3 - <<'PY'\" 'def f(:' PY >> plugins/faber/kit/shared/faber/scripts/gate-check.sh"
+          plant 'glued to a non-ASCII character' "printf 'echo \"\$TASK\\342\\200\\224\"\n' >> plugins/faber/kit/shared/faber/scripts/gate-check.sh"
           # legitimate: an emoji with ZWJ and VS16, and a BOM at the start of a file
           T=$(mktemp -d); cp -R . "$T/r"
           printf '\357\273\277# bom\n\342\235\244\357\270\217 \360\237\221\250\342\200\215\360\237\222\273\n' > "$T/r/docs/emoji.md"

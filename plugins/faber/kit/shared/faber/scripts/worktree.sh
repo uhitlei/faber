@@ -185,7 +185,7 @@ case "$cmd" in
       [ "$outra" = "$BRANCH" ] && continue
       git show "$outra:faber/tasks/${outra#feature/}/state.yaml" 2>/dev/null | grep -qE '^state: (done|cancelled)$' && continue
       comuns=$(alterados "$outra" | comm -12 - <(printf '%s\n' "$MEUS") | head -8 | tr '\n' ' ')
-      [ -z "$comuns" ] || echo "AVISO: $TASK e ${outra#feature/} alteram os mesmos arquivos: $comuns— combine a ordem de merge com $OWNER_NOME no próximo gate."
+      [ -z "$comuns" ] || echo "AVISO: $TASK e ${outra#feature/} alteram os mesmos arquivos: ${comuns}— combine a ordem de merge com $OWNER_NOME no próximo gate."
     done
     exit 0
     ;;
