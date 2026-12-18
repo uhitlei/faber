@@ -1,13 +1,15 @@
 ---
 name: spec-sync
-description: Consolidates a finished demand's spec into @@FABER_SPECS_DIR@@/ in the RFC pattern (17 sections) — updates the feature's SPEC.md, the CHANGELOG and the .mmd diagrams, without duplicating content. Use in the doc-writer, at Done (G9). A merge, never a copy.
+description: Consolidates a demand's spec into @@FABER_SPECS_DIR@@/ in the RFC pattern (17 sections) — updates the feature's SPEC.md, the CHANGELOG and the .mmd diagrams, without duplicating content. Use in the doc-writer, in /faber-pr, on the feature branch itself before the PR (the documentation goes in the demand's PR). A merge, never a copy.
 ---
 
 # spec-sync — canonical consolidation into @@FABER_SPECS_DIR@@/
 
 Source: `faber/ARCHITECTURE.md` §11, §15 (a merge, **never** duplication); the
 canonical structure `@@FABER_SPECS_DIR@@/features/NN-name/SPEC.md`
-(`FABER_SPECS_DIR`). Language: `FABER_LANG`.
+(`FABER_SPECS_DIR`). Language: `FABER_LANG`. When: in `/faber-pr`, after G6
+and the trunk integration, on `feature/TASK-XXX` — never on a separate branch
+after the merge. Something changed later? Update it on the same branch.
 
 ## Where to consolidate
 

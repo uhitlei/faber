@@ -3,7 +3,7 @@
 Knowledge base **canônica** do projeto, no padrão RFC (uma `SPEC.md` densa por
 feature + documentos globais transversais). Pensada para ser consumida por
 agentes de IA e por humanos. Toda decisão técnica nova é refletida aqui antes
-(ou imediatamente após) ser codificada — o `doc-writer` consolida no G9.
+(ou imediatamente após) ser codificada — o `doc-writer` consolida na PR da demanda.
 
 ## Estrutura
 

@@ -7,19 +7,22 @@
 # Uso:
 #   worktree.sh open  <TASK-XXX|XXX>   cria/reusa o worktree e mescla o trunk
 #   worktree.sh close <TASK-XXX|XXX>   remove o worktree (guarda anti-perda)
-#   worktree.sh clean <TASK-XXX|XXX>   pós-merge: fecha o worktree E APAGA a
+#   worktree.sh clean <TASK-XXX|XXX> [--check]
+#                                       pós-merge: fecha o worktree E APAGA a
 #                                         branch (local + remota) — só se nenhum
-#                                         commit dela ficar só nela
+#                                         commit dela ficar só nela. --check: as
+#                                         mesmas guardas, sem remover nada
 #   worktree.sh overlap <TASK-XXX|XXX>  avisa se outra demanda ativa altera os
 #                                         mesmos arquivos (nunca trava; exit 0)
 #   worktree.sh list                    lista os worktrees de demanda ativos
 #
-# clean é o passo de faxina do G9/done (§6 estado 13, §18-G9): uma demanda
-# concluída não deixa branch para trás. A guarda é fail-closed — se a branch
-# remota tiver commit fora de <remote>/<trunk> (sem o merge do Owner, G8), ou a
-# local tiver commit fora do trunk e da branch de fechamento docs/TASK-XXX-specs
-# local, o comando recusa e não apaga nada. Os commits de depois do merge (G8,
-# G9, done) chegam ao trunk pela PR dessa branch.
+# clean é a faxina da demanda concluída (§6 estado 13, §18-G9), chamada pelo
+# close-task.sh depois do merge (que antes roda o --check). Uma demanda
+# concluída não deixa branch para trás. A guarda é fail-closed: recusa e não
+# apaga nada se a branch (local ou remota) tiver commit fora de <remote>/<trunk>
+# (sem o merge do Owner, G8, ou commit depois dele), se o worktree tiver
+# mudança não commitada ou se a branch estiver em checkout noutro worktree que
+# não o padrão (.claude/worktrees/TASK-N).
 # Idempotente: branch já apagada = nada a fazer.
 #
 # open resolve a branch nesta ordem: 1) feature/TASK-XXX local · 2)
@@ -44,7 +47,7 @@ GIT_COMMON=$(git rev-parse --git-common-dir 2>/dev/null) || { echo "ERRO: fora d
 MAIN_ROOT=$(cd "$(dirname "$GIT_COMMON")" && pwd -P)   # -P: o git lista worktrees pelo caminho real
 WT_BASE="$MAIN_ROOT/.claude/worktrees"
 
-uso() { echo "uso: worktree.sh {open|close|clean|overlap|list} [TASK-XXX]"; exit 1; }
+uso() { echo "uso: worktree.sh {open|close|clean [--check]|overlap|list} [TASK-XXX]"; exit 1; }
 
 TRUNK="${FABER_TRUNK}"; REMOTE="${FABER_REMOTE}"
 OWNER_NOME="${FABER_OWNER_NAME}"
@@ -121,6 +124,8 @@ case "$cmd" in
 
   clean)
     resolve_tarefa "${1:-}"
+    CHECK=0
+    case "${2:-}" in ('') ;; (--check) CHECK=1 ;; (*) uso ;; esac
     echo "→ fetch do trunk e da branch da demanda…"
     git fetch -q -p "$REMOTE" "$TRUNK" 2>/dev/null || echo "AVISO: fetch de $REMOTE/$TRUNK falhou — usando a cópia local do trunk"
     TREF=$(trunk_ref)
@@ -132,27 +137,38 @@ case "$cmd" in
       echo "OK: branch $BRANCH não existe mais (local nem remota) — nada a fazer"; exit 0
     fi
 
-    # nenhum commit pode sumir com a branch. A remota é a PR do Owner: tem de
-    # estar toda no trunk (o merge do G8). A local pode ter ainda o pr-open, que
-    # a branch de fechamento docs/TASK-XXX-specs leva ao trunk pela PR dela.
-    DOCS="refs/heads/docs/$TASK-specs"; git show-ref --verify --quiet "$DOCS" || DOCS=""
+    # nenhum commit pode sumir com a branch: local e remota inteiras no trunk
+    # (o merge do G8; nada é commitado depois dele — o done é derivado).
     for ref_check in "refs/remotes/$REMOTE/$BRANCH" "refs/heads/$BRANCH"; do
       git show-ref --verify --quiet "$ref_check" || continue
-      alem=$DOCS; case "$ref_check" in (refs/remotes/*) alem="" ;; esac
-      # shellcheck disable=SC2086
-      fora=$(git log --oneline "$ref_check" --not "$TREF" $alem) || { echo "ERRO: git log falhou em $ref_check — recuso apagar"; exit 2; }
+      fora=$(git log --oneline "$ref_check" --not "$TREF") || { echo "ERRO: git log falhou em $ref_check — recuso apagar"; exit 2; }
       [ -z "$fora" ] && continue
-      echo "ERRO: ${ref_check#refs/*/} tem commit fora de $TREF${alem:+ e de ${alem#refs/heads/}} — recuso apagar."
+      echo "ERRO: ${ref_check#refs/*/} tem commit fora de $TREF — recuso apagar."
       printf '%s\n' "$fora" | head -5 | sed 's/^/        /'
-      echo "      O merge é de $OWNER_NOME (G8); depois dele, G8, G9 e done vão na branch docs/$TASK-specs (PR de fechamento)."
+      echo "      O merge é de $OWNER_NOME (G8), por merge commit; commit depois dele (ou squash/rebase) não chega ao trunk."
       echo "      Se a demanda foi cancelada, apague à mão, deliberadamente."
       exit 2
     done
 
-    if git worktree list --porcelain | grep -qx "worktree $WT"; then
-      if [ -n "$(cd "$WT" && git status --porcelain)" ]; then
-        echo "ERRO: worktree $WT tem mudanças não-commitadas — commite ou descarte antes de limpar"; exit 1
-      fi
+    # branch em checkout fora do worktree padrão (ex.: sessão isolada do app):
+    # o git branch -D falharia depois do resto feito — recusa antes.
+    outro=$(git worktree list --porcelain | awk -v b="branch refs/heads/$BRANCH" -v w="worktree $WT" \
+      '/^worktree /{cur=$0} $0==b && cur!=w {sub(/^worktree /, "", cur); print cur}')
+    if [ -n "$outro" ]; then
+      echo "ERRO: $BRANCH está em checkout em $outro (fora de $WT) — recuso limpar."
+      echo "      Arquive a sessão desse worktree ou solte a branch lá (git -C \"$outro\" switch --detach) e rode de novo."
+      exit 1
+    fi
+    tem_wt=0; git worktree list --porcelain | grep -qx "worktree $WT" && tem_wt=1
+    if [ "$tem_wt" -eq 1 ] && [ -n "$(cd "$WT" && git status --porcelain)" ]; then
+      echo "ERRO: worktree $WT tem mudanças não-commitadas — commite ou descarte antes de limpar"; exit 1
+    fi
+    if [ "$CHECK" -eq 1 ]; then
+      echo "OK: conferido, nada removido — clean apagaria $BRANCH$([ "$tem_wt" -eq 1 ] && echo " e o worktree $WT")"
+      exit 0
+    fi
+
+    if [ "$tem_wt" -eq 1 ]; then
       cd "$MAIN_ROOT" || exit 1   # rodado de dentro do worktree, o cwd sumiria com ele
       git worktree remove "$WT" || { echo "ERRO: git worktree remove falhou"; exit 1; }
       git worktree prune
@@ -161,7 +177,7 @@ case "$cmd" in
 
     if [ "$tem_local" -eq 1 ]; then
       # -D de propósito: `-d` valida contra o HEAD do checkout principal, não
-      # contra o trunk; quem autoriza é o laço acima (trunk + docs/TASK-XXX-specs local).
+      # contra o trunk; quem autoriza é o laço acima (tudo no trunk).
       git branch -D "$BRANCH" >/dev/null || { echo "ERRO: git branch -D falhou"; exit 1; }
       echo "branch local apagada: $BRANCH"
     fi
@@ -170,7 +186,7 @@ case "$cmd" in
       echo "branch remota apagada: $REMOTE/$BRANCH"
     fi
 
-    echo "OK: $TASK limpa — worktree e branch removidos (commits preservados no trunk ou na docs/$TASK-specs)"
+    echo "OK: $TASK limpa — worktree e branch removidos (commits preservados no trunk)"
     ;;
 
   overlap)

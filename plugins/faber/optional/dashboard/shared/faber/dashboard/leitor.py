@@ -11,6 +11,10 @@
 # errado com cara de certo. A cópia autoritativa é a de maior `updated_at`,
 # varridas todas as fontes.
 #
+# `done` derivado (ARQUITETURA §6.3): cópia do trunk em `pr-open` = PR mergeada,
+# porque só o merge leva um `pr-open` ao trunk. Sem isso, demanda concluída
+# ficaria para sempre em "PR Open".
+#
 # Por que validar contra lista fechada (AC-10): os scripts da fábrica
 # gravam state.yaml sem tmp+rename, então um arquivo lido no meio da escrita
 # PARSEIA COM SUCESSO e devolve `state: 'refi'`. Estado fora dos 15 do
@@ -415,6 +419,22 @@ def _blobs_por_arvore(raiz, coleta=None):
     return arvores
 
 
+def _ref_do_trunk(raiz, refs):
+    """Ref do trunk entre `refs`: a de rastreio do remoto; sem ela, a local.
+
+    Mesma regra do faber_trunk_ref (lib/config.sh), lendo o faber.env do checkout.
+    """
+    conf = {"FABER_REMOTE": "origin", "FABER_TRUNK": "develop"}
+    try:
+        texto = (Path(raiz) / "faber" / "config" / "faber.env").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        texto = ""
+    for chave, valor in re.findall(r"(?m)^(FABER_REMOTE|FABER_TRUNK)=[\"']?([^\"'\s#]+)", texto):
+        conf[chave] = valor
+    candidatas = ("refs/remotes/%(FABER_REMOTE)s/%(FABER_TRUNK)s" % conf, "refs/heads/%(FABER_TRUNK)s" % conf)
+    return next((r for r in candidatas if r in refs), None)
+
+
 def _nome_ref(refs):
     """Rótulo curto e estável da árvore: a ref local mais curta, se houver."""
     locais = [r for r in refs if r.startswith("refs/heads/")]
@@ -487,6 +507,7 @@ def coletar_git(raiz, esquema, coleta=None):
         bruto = _git(raiz, ["cat-file", "--batch"], ("\n".join(shas) + "\n").encode(), coleta)
         conteudo = _parsear_batch(bruto, shas, coleta)
 
+    trunk = _ref_do_trunk(raiz, {r for refs in arvores.values() for r in refs})
     cache, copias = {}, []
     for arvore, itens in por_arvore.items():
         rotulo = "git:%s" % _nome_ref(arvores[arvore])
@@ -499,6 +520,7 @@ def coletar_git(raiz, esquema, coleta=None):
             copia["nome"] = nome
             copia["numero"] = numero_tarefa(nome)
             copia["fonte"] = rotulo
+            copia["no_trunk"] = trunk in arvores[arvore]
             copia["origem"] = "%s:faber/tasks/%s/state.yaml @ %s" % (rotulo[4:], nome, sha[:8])
             copias.append(copia)
     return copias
@@ -545,8 +567,12 @@ def montar_demanda(nome, copias, esquema):
     d["total_copias"] = len(copias)
     estados = sorted({c["estado"] for c in copias if c.get("valido")})
     d["estados_divergentes"] = estados if len(estados) > 1 else []
+    # done derivado: vale sobre a cópia escolhida; G8/G9 ficam pending no arquivo
+    derivado = any(c.get("no_trunk") and c.get("valido") and c["estado"] == "pr-open" for c in copias)
+    if derivado and d.get("valido"):
+        d["estado"] = "done"
     d["coluna"] = esquema.coluna_de(d["estado"]) if d.get("valido") else None
-    d["gate_corrente"] = gate_corrente(d) if d.get("valido") else None
+    d["gate_corrente"] = gate_corrente(d) if d.get("valido") and not derivado else None
     d["aguarda_owner"] = aguarda_owner(d) if d.get("valido") else None
     d["agente"] = agente_atuante(d)
     d["destaque"] = d["estado"] if d.get("valido") and d["estado"] in ("clarification", "blocked") else ""

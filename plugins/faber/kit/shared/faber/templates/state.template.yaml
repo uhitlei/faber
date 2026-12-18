@@ -10,6 +10,12 @@
 #
 # Regra de ouro (§6.2): toda transição de estado = atualização do state.yaml
 # + commit + comentário-padrão na issue + movimento no board via script.
+#
+# `done` DERIVADO (§6.3): a PR leva o state.yaml em `pr-open` (último
+# commit dela) e só o merge o põe no trunk. Logo, a cópia do trunk em `pr-open`
+# = PR mergeada = estado efetivo `done` (faber/scripts/effective-state.sh). Na
+# branch, `pr-open` é "aguardando o merge". G8/G9 desse fechamento vivem na
+# issue (close-task.sh), não aqui — nenhum commit depois do merge.
 # =============================================================================
 
 # ── _schema: enums válidos (referência para validação; não copiar) ──────────
@@ -71,9 +77,14 @@ issue: 0                   # número da issue (GitHub) ou do contador local
 title: ""
 type: feature              # um de _schema.types
 branch: feature/TASK-000
-pr: null                   # número/URL da PR — preenchido em ready-for-pr → pr-open
+pr: null                   # opcional: a PR nasce depois do pr-open (open-pr.sh); o link vive na issue
 related_to: null        # TASK-XXX de origem — reabertura de done gera
                            # nova demanda vinculada, nunca reabre (§6.2)
+# Consolidação documental na PR (entrada em pr-open, gate-check): handoff do
+# doc-writer OU, por decisão do CTO (demanda sem impacto em specs/):
+#   doc_sync: {status: not-applicable, reason: "<por quê>"}
+# Escrito SÓ por transition.sh --doc-sync-na (open-pr.sh --no-docs).
+doc_sync: null
 
 # Ativado pelo CTO para demandas originadas de discovery. A presença de
 # requirements/ também ativa a validação. Demandas históricas sem campo/pasta
@@ -127,10 +138,10 @@ history: []
 
 # ── Gates (§18) — G1/G6/G8 exigem aprovador = _schema.owner; gate-check ─────
 # rejeita autoaprovação (§15). 'evidence' = path relativo à pasta da demanda
-# ou URL. Regra de fechamento: a transição para `done` exige G1–G8 em
-# `approved` ou `not-applicable`; G9 é aprovado DENTRO de `done`, ao final da
-# consolidação pós-merge do doc-writer. Gate condicional não fica `pending`
-# para sempre — é marcado `not-applicable` explicitamente, com 'note'.
+# ou URL. Fechamento: o `done` é derivado (cabeçalho); G8 e G9 ficam
+# `pending` aqui e são registrados na issue pelo close-task.sh; não há
+# transição para `done` (o gate-check bloqueia). Gate condicional não fica
+# `pending` para sempre — é marcado `not-applicable` explicitamente, com 'note'.
 gates:
   G1: { name: ready-for-development, status: pending, approver: null, at: null, evidence: null, note: null }
   G2: { name: technical-consensus,      status: pending, approver: null, at: null, evidence: null, note: null }

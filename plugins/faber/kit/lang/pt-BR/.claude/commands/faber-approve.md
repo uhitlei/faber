@@ -13,32 +13,30 @@ iniciativa própria; se este comando foi digitado, foi o Owner quem aprovou.
 
 1. Confirme na resposta qual gate está sendo aprovado e para qual demanda;
    se o argumento estiver ambíguo (sem gate ou sem TASK), pergunte.
-2. Registre (mecânica por script, com autor `@@FABER_OWNER@@`):
+2. **G1 e G6** — registre (mecânica por script, com autor `@@FABER_OWNER@@`):
    `faber/scripts/gate-set.sh TASK-XXX <gate> approved --by @@FABER_OWNER@@ --evidence "aprovação de @@FABER_OWNER_NAME@@ via /faber-approve em <data>"`
    (o H1 pede confirmação neste comando: confirmar o diálogo É a aprovação.)
 3. Destrave a transição do fluxo (§5/§6.2):
    - **G1** → `faber/scripts/transition.sh TASK-XXX in-development`
    - **G6** → `faber/scripts/transition.sh TASK-XXX ready-for-pr`
-   - **G8** (merge já feito pelo Owner no GitHub) → consolidação final numa
-     branch `docs/TASK-XXX-specs`, que vira a PR de fechamento (`@@FABER_TRUNK@@`
-     não recebe push direto, H1). **Antes do passo 2**, no worktree da demanda:
-     `git fetch origin @@FABER_TRUNK@@ && git switch -c docs/TASK-XXX-specs && git merge --no-edit origin/@@FABER_TRUNK@@`
-     — sai da feature, que guarda o commit do `pr-open`; commit feito na
-     `feature/TASK-XXX` depois do merge nunca chega ao trunk. Nessa branch:
-     registre o G8 (passo 2); invoque o `doc-writer` (Skill `spec-sync`);
-     commite o que ele deixou na pasta da demanda, se houver:
-     `git add faber/tasks/TASK-XXX && git commit -m "docs(TASK-XXX): handoff and evidence"`;
-     registre `gate-set.sh TASK-XXX G9 approved --by cto` e
-     `transition.sh TASK-XXX done`; `git push -u origin docs/TASK-XXX-specs` e
-     abra a PR para `@@FABER_TRUNK@@`. Handoff com `convention-proposal:` → cite
-     a regra no corpo da PR: o merge do Owner é a aprovação (recusada →
-     `git revert` do commit da proposta).
-     **Faxina obrigatória ao entrar em `done`:**
-     `faber/scripts/worktree.sh clean TASK-XXX` — fecha o worktree e **apaga a
-     `feature/TASK-XXX`**, local e remota. Fail-closed (exit 2): recusa se a
-     remota tiver commit fora do trunk (sem o merge do G8) ou a local, fora do
-     trunk e da `docs/TASK-XXX-specs` local. Se `FABER_SONAR=on`,
-     apague também o espelho: `faber/scripts/sonar-task.sh delete TASK-XXX`.
+   - **G8** (merge já feito pelo Owner no GitHub) → **só** o fechamento, da
+     raiz do repositório (nunca de dentro do worktree, que é removido):
+     `faber/scripts/close-task.sh TASK-XXX`
+     **Não** rode `gate-set.sh` nem `transition.sh` no G8: a demanda já está
+     em `done` derivado (o `state.yaml` chegou ao trunk em `pr-open` pela PR)
+     e nada é commitado depois do merge. O `close-task.sh` confere (fetch) que
+     a PR da branch foi mergeada em `@@FABER_TRUNK@@` e que a faxina pode
+     rodar; então roda o smoke (`FABER_CMD_SMOKE`, se houver), comenta G8/G9 na
+     issue, fecha a issue, move o board para `done` e roda `worktree.sh clean`
+     (apaga worktree e `feature/TASK-XXX`, local e remota). Recusa sem alterar
+     nada (exit 2) se a PR estiver aberta, se o trunk não estiver em `pr-open`
+     (siga a receita que ele imprime) ou se a branch estiver em checkout noutro
+     worktree (solte a branch e rode de novo). Exit 3 = sem rede/`gh`,
+     reexecute; exit 4 = parcial, reexecute. Com `FABER_GH=off` ele confere o
+     merge só pelo git e limpa. Smoke vermelho não reabre a demanda: avise o
+     Owner e proponha `/faber-bug` vinculado. Fato observado depois do merge vai
+     para a issue (`gh issue comment`). Se `FABER_SONAR=on`, apague também o
+     espelho: `faber/scripts/sonar-task.sh delete TASK-XXX`.
 4. Se o `gate-check` bloquear a transição, **não force**: reporte as
    pendências listadas e resolva-as primeiro.
 5. Reporte o novo estado e a próxima ação do fluxo (CLAUDE.md §4, *Como falar com o Owner*).
@@ -47,8 +45,10 @@ iniciativa própria; se este comando foi digitado, foi o Owner quem aprovou.
 
 - **`gates`**: após **G1**, execute `/faber-develop TASK-XXX` e em seguida
   `/faber-validate TASK-XXX` sem parar (pare só no G6). Após **G6**, execute
-  `/faber-pr TASK-XXX` (pare no G8). Após **G8**, conclua G9 → `done` → faxina.
+  `/faber-pr TASK-XXX` (pare no G8). Após **G8**, `close-task.sh` (G8/G9 na
+  issue, faxina) e pronto.
 - **`step-by-step`**: pare no passo 5 e aguarde o Owner chamar o próximo comando.
 
-Gates do CTO (G2/G4/G5/G7/G9) **não** passam por `/faber-approve` — são registrados
-no próprio fluxo com `gate-set.sh ... --by cto` e evidência.
+Gates do CTO (G2/G4/G5/G7) **não** passam por `/faber-approve` — são registrados
+no próprio fluxo com `gate-set.sh ... --by cto` e evidência. O G9 é registrado
+na issue pelo `close-task.sh`.

@@ -100,9 +100,10 @@ command for the user to run — pass that on rather than committing yourself.
 bash .claude/hooks/test-h1-h2.sh | tail -1
 bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
+bash faber/scripts/test-single-pr.sh | tail -1
 ```
 
-All three must report `0 falha(s)`. If any fails, say so with the output — do
+All four must report `0 falha(s)`. If any fails, say so with the output — do
 not describe the install as successful.
 
 ## 6. Hand over

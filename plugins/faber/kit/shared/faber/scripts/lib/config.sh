@@ -91,6 +91,16 @@ faber_gh_repo() {
   esac
 }
 
+# faber_trunk_ref <dir> — ref completa do trunk: a de rastreio do remoto; sem ela
+# (repositório sem remoto, FABER_GH=off), a branch local. Vazio = não há trunk.
+faber_trunk_ref() {
+  local r
+  for r in "refs/remotes/$FABER_REMOTE/$FABER_TRUNK" "refs/heads/$FABER_TRUNK"; do
+    git -C "$1" show-ref --verify --quiet "$r" && { echo "$r"; return 0; }
+  done
+  return 0
+}
+
 # faber_tree <dir> — árvore git do checkout como está no disco (com os não
 # rastreados, sem faber/tasks/ nem .claude/worktrees/), num índice temporário:
 # o índice real não muda. Liga a evidência à versão do código; commit do

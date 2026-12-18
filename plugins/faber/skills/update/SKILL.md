@@ -74,8 +74,9 @@ factory, list the files that differ and let them decide file by file instead.
 bash .claude/hooks/test-h1-h2.sh | tail -1
 bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
+bash faber/scripts/test-single-pr.sh | tail -1
 git diff --stat
 ```
 
-Report what changed, what was preserved, and whether the three suites are green.
+Report what changed, what was preserved, and whether the four suites are green.
 Tell the user to restart Claude Code so the updated commands and agents load.

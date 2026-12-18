@@ -48,10 +48,11 @@ packs, keeping the contract keys byte-identical between them.
 
 ```bash
 cd plugins/faber/kit/shared
-bash .claude/hooks/test-h1-h2.sh            # 783 cases
+bash .claude/hooks/test-h1-h2.sh            # 804 cases
 bash .claude/hooks/test-hooks-state.sh      # 97 cases: H2 on state.yaml, H4, H5, H6 and H8
-bash faber/scripts/test-gate-check.sh       # 102 cases
-bash faber/scripts/test-e2e.sh              # 288 cases: real install, real flow
+bash faber/scripts/test-gate-check.sh       # 115 cases
+bash faber/scripts/test-single-pr.sh        # 60 cases: one PR per task, derived done, closing
+bash faber/scripts/test-e2e.sh              # 299 cases: real install, real flow
 python3 faber/scripts/test-requirements.py  # 21 cases
 ```
 

@@ -33,8 +33,8 @@
 - Commits: `type(scope): description`
   (`feat|fix|chore|docs|test|refactor|perf|style|ci|build|revert`), referencing
   `TASK-XXX` when on a demand's branch (hook H4).
-- Branches: `feature/TASK-XXX` (demands) · `docs/TASK-XXX-specs` (the
-  post-merge consolidation).
+- Branches: `feature/TASK-XXX` (demands; the code and the `@@FABER_SPECS_DIR@@/`
+  consolidation in the same PR).
 
 ## 7. Code review — what the reviewer checks
 

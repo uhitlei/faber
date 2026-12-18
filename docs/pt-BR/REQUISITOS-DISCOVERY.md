@@ -96,7 +96,7 @@ verificada, não probabilidade de verdade; PO, QA e Owner revisam o significado.
 `state.yaml`: estados, gates, workflow. `model.yaml`: registro dos requisitos
 e suas origens. BRD/PRD e Spec Kit: projeções com os mesmos IDs. A spec da
 demanda rege a implementação aprovada; a SPEC RFC global recebe consolidação
-no G9. Essas responsabilidades não se sobrepõem.
+na PR da demanda. Essas responsabilidades não se sobrepõem.
 
 Editar documentos derivados exige reconciliar o modelo, regenerar/revisar as
 projeções e selar novamente. O selo inclui hash das entradas, fontes e arquivos

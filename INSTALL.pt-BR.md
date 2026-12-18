@@ -149,13 +149,14 @@ O que aterrissa no seu repositório está listado no
 
 ```bash
 cd /caminho/do/seu/repo
-bash .claude/hooks/test-h1-h2.sh           # 783 casos: o que os hooks negam, confirmam e liberam
+bash .claude/hooks/test-h1-h2.sh           # 804 casos: o que os hooks negam, confirmam e liberam
 bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5, H6 e H8
-bash faber/scripts/test-gate-check.sh      # 102 casos: transições liberadas e bloqueadas
+bash faber/scripts/test-gate-check.sh      # 115 casos: transições liberadas e bloqueadas
+bash faber/scripts/test-single-pr.sh       # 60 casos: uma PR por demanda, done derivado, fechamento
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-As quatro precisam ficar verdes (com `--sonar on`, também o
+As cinco precisam ficar verdes (com `--sonar on`, também o
 `faber/scripts/test-sonar-gate.sh`). Elas criam sandboxes descartáveis e não tocam
 no seu repositório. Se alguma falhar, a fábrica não está pronta — leia a saída,
 não siga em frente.

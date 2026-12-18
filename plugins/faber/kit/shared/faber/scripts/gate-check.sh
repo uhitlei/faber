@@ -6,7 +6,15 @@
 # §17 (handoff sem evidência = inválido), §18 (critérios objetivos por gate).
 #
 # Regras implementadas:
-#   · fechamento de 'done' exige G1–G8; G9 é aprovado DENTRO de done;
+#   · entrar em 'done' é proibido: o done é derivado do merge (§6.3) e
+#     G8/G9 vão para a issue pelo close-task.sh, depois do merge;
+#   · sair de 'done' é proibido, inclusive do done DERIVADO (effective-state.sh:
+#     cópia do trunk em pr-open = PR mergeada);
+#   · entrar em pr-open exige a consolidação documental: handoff do doc-writer
+#     com toda evidência local gravada depois da última entrada em ready-for-pr
+#     (ou em developed, se mais recente), ou
+#     doc_sync: {status: not-applicable, reason} (transition.sh --doc-sync-na);
+#     o campo `pr` é opcional (a PR nasce depois, no open-pr.sh);
 #   · evidência iniciando com http(s):// é URL (CI/Sonar) — não é checada como
 #     arquivo local;
 #   · "último handoff" ordenado pelo prefixo NUMÉRICO (10 > 2);
@@ -103,8 +111,12 @@ export FABER_CMD_LINT FABER_CMD_BUILD FABER_CMD_TEST FABER_GUARDS_BLOCK
 TREE_NOW=""
 case "$DESTINO" in (developed|ready-for-pr) TREE_NOW=$(faber_tree "$DEMANDA_DIR" 2>/dev/null) ;; esac
 export TREE_NOW
+# done derivado (§6.3): PR já mergeada também "não sai de done". Sem fetch:
+# ref do trunk atrasada não deriva e a transição passa.
+DERIVED=$("$SCRIPT_DIR/effective-state.sh" "$DEMANDA_DIR" 2>/dev/null | sed -n 's/^DERIVED=//p')
+export DERIVED
 python3 - "$TMP_INST" "$TMP_SCHEMA" "$DEMANDA_DIR" "$DESTINO" "$REASON" "$PUSH" "$SCRIPT_DIR" <<'PYEOF'
-import glob, json, os, re, subprocess, sys
+import glob, itertools, json, os, re, subprocess, sys
 from datetime import datetime
 
 inst = json.load(open(sys.argv[1]))
@@ -201,18 +213,22 @@ def chave_handoff(p):
     m = re.match(r"(\d+)", os.path.basename(p))
     return (int(m.group(1)) if m else 10**9, os.path.basename(p))
 handoffs = sorted(glob.glob(os.path.join(ddir, "handoffs", "*.md")), key=chave_handoff)
-# Bloquear ou cancelar é a saída de emergência: não depende do handoff.
-if handoffs and destino not in ("blocked", "cancelled"):
-    ultimo = handoffs[-1]
-    texto = open(ultimo).read()
-    itens = []
+
+def evidencias(texto):
+    """Itens da lista `evidence:` de um handoff (inline ou em bloco)."""
     m_inline = re.search(r"^evidence:\s*\[(.*?)\]", texto, re.M)
     m_bloco = re.search(r"^evidence:\s*\n((?:\s*-\s*.+\n?)+)", texto, re.M)
     if m_inline:
-        itens = [i.strip().strip("'\"") for i in m_inline.group(1).split(",") if i.strip()]
-    elif m_bloco:
-        itens = [mm.group(1).strip().strip("'\"")
-                 for mm in re.finditer(r"^\s*-\s*(.+)$", m_bloco.group(1), re.M)]
+        return [i.strip().strip("'\"") for i in m_inline.group(1).split(",") if i.strip()]
+    if m_bloco:
+        return [mm.group(1).strip().strip("'\"")
+                for mm in re.finditer(r"^\s*-\s*(.+)$", m_bloco.group(1), re.M)]
+    return []
+
+# Bloquear ou cancelar é a saída de emergência: não depende do handoff.
+if handoffs and destino not in ("blocked", "cancelled"):
+    ultimo = handoffs[-1]
+    itens = evidencias(open(ultimo).read())
     if not itens:
         b(f"handoff '{os.path.basename(ultimo)}' sem itens no campo 'evidence' (handoff inválido, §17)")
     for ev in itens:
@@ -225,6 +241,10 @@ if handoffs and destino not in ("blocked", "cancelled"):
 # ── regras de origem ───────────────────────────────────────────────────────
 if atual == "done":
     b("sair de 'done' é proibido — reabertura gera NOVA demanda vinculada (§6.2)")
+elif os.environ.get("DERIVED") == "yes":
+    b("a PR já foi mergeada (done derivado: a cópia do trunk está em pr-open) — sair de "
+      "'done' é proibido; feche com faber/scripts/close-task.sh (da raiz). Reabertura gera "
+      "NOVA demanda vinculada (§6.2)")
 if atual == "blocked":
     origem = (inst.get("blocking") or {}).get("previous_state")
     if destino != origem:
@@ -461,15 +481,54 @@ elif destino == "ready-for-pr":
     diff_scan()
 elif destino == "pr-open":
     exige_gate("G7", "pr-open")
-    if not inst.get("pr"):
-        b("pr-open: campo 'pr' vazio no state.yaml (número/URL da PR)")
+    # `pr` é opcional: o open-pr.sh registra pr-open, publica e só então cria a PR.
+    # Consolidação documental NA PR (§6.3): vale um handoff `from_agent: doc-writer`
+    # com TODA evidência local gravada (# início: do evidence.sh) depois da última entrada
+    # em ready-for-pr ou developed (uma volta ao código vale mesmo sem novo ready-for-pr); ou doc_sync not-applicable com motivo (decisão do CTO).
+    def instante(s):  # aceita -0300 (evidence.sh) e -03:00 (history)
+        try:
+            return datetime.strptime(str(s).strip().replace("Z", "+00:00"), "%Y-%m-%dT%H:%M:%S%z")
+        except ValueError:
+            return None
+    corte = max((t for t in (instante((h or {}).get("at")) for h in inst.get("history") or []
+                             if (h or {}).get("to_state") in ("developed", "ready-for-pr")) if t), default=None)
+    def gravada_depois(p):
+        if corte is None:
+            return True
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            m = re.search(r"^#\s*início:\s*(\S+)", "".join(itertools.islice(fh, 12)), re.M)
+        t = instante(m.group(1)) if m else None
+        return bool(t and t >= corte)
+    problemas, consolidado = [], False
+    for h in handoffs:
+        texto_h = open(h).read()
+        if not re.search(r"^from_agent:\s*['\"]?doc-writer['\"]?\s*$", texto_h, re.M):
+            continue
+        locais = [os.path.join(ddir, i) for i in evidencias(texto_h) if not re.match(r"^https?://", i)]
+        if not locais or not all(os.path.isfile(p) and os.path.getsize(p) > 0 for p in locais):
+            problemas.append(f"{os.path.basename(h)} sem evidência local existente")
+        elif not all(gravada_depois(p) for p in locais):
+            problemas.append(f"{os.path.basename(h)} tem evidência anterior à última entrada em ready-for-pr/developed "
+                             f"({corte.isoformat()}) — rode o doc-writer de novo")
+        else:
+            consolidado = True
+    ds = inst.get("doc_sync") if isinstance(inst.get("doc_sync"), dict) else {}
+    if not consolidado and ds.get("status") == "not-applicable":
+        if not str(ds.get("reason") or "").strip():
+            b("pr-open: doc_sync not-applicable sem motivo. Como resolver: "
+              f"faber/scripts/open-pr.sh {demanda or 'TASK-XXX'} --title \"...\" --no-docs "
+              "\"<por que as specs não mudam>\" (decisão do CTO)")
+    elif not consolidado:
+        b("pr-open: falta a consolidação documental na PR"
+          + (f" ({'; '.join(problemas)})" if problemas else "")
+          + ". Como resolver: depois de integrar o trunk, invoque o doc-writer (Skill "
+          "spec-sync) na feature branch — o handoff `from_agent: doc-writer` com evidência do "
+          "evidence.sh libera; se a demanda não muda as specs, faber/scripts/open-pr.sh "
+          f"{demanda or 'TASK-XXX'} --title \"...\" --no-docs \"<motivo>\" (decisão do CTO)")
 elif destino == "done":
-    exige_gate("G8", "done")
-    for g, dados in gates.items():
-        if g == "G9":
-            continue  # G9 é aprovado DENTRO de done (consolidação pós-merge)
-        if (dados or {}).get("status") not in ("approved", "not-applicable"):
-            b(f"done: {g} está '{(dados or {}).get('status')}' — G1–G8 devem estar 'approved' ou 'not-applicable'")
+    # transicionar commitaria na branch depois da PR; o merge é o que leva a done
+    b(f"done é derivado do merge (§6.3), não se transiciona para ele. Como resolver: "
+      f"depois do merge da PR (G8), rode faber/scripts/close-task.sh {demanda or 'TASK-XXX'}, da raiz")
 elif destino == "blocked":
     blq = inst.get("blocking") or {}
     if not blq.get("reason"):

@@ -44,7 +44,7 @@ Each is off until you turn it on.
 | **E2E** | `FABER_E2E=on`, `FABER_CMD_E2E`, `FABER_E2E_CMD_REGEX`, `_SUMMARY_REGEX`, `_FAIL_REGEX` | G5 requires an executed E2E run whenever `ui_impact: true` — five conditions checked in the log |
 | **Database** | `FABER_MIGRATIONS_DIR`, `FABER_MIGRATION_CHECKS` | H2 (migration immutability), H3 (required statements), the `migration-safe` skill, the db-guardian agent |
 | **Local environment** | `FABER_LOCAL_ENV=on`, `FABER_CMD_LOCAL_UP/STATUS/RESET/SEED/STOP` | the `local-env` skill (`local-env.sh`, with a guard that refuses non-local targets) |
-| **Post-merge smoke** | `FABER_CMD_SMOKE` (empty = off) | `transition.sh … done` runs it through `evidence.sh` and commits the log with the transition; red only warns (the task still closes) |
+| **Post-merge smoke** | `FABER_CMD_SMOKE` (empty = off) | `close-task.sh` runs it after the merge (G8) and reports the result in the output and the issue comment; nothing is committed; red only warns (the task still closes) |
 | **Static analysis** | `FABER_SONAR=on` plus `install.sh --sonar on`, `FABER_SONAR_PROJECT_KEY` (plus `SONAR_TOKEN`/`SONAR_HOST_URL` in the environment or in `SONAR_ENV_FILE`) | the `sonar-gate` skill: `sonar-task.sh` publishes the mirror, `sonar-gate.sh` returns the verdict |
 | **Design system** | `FABER_DESIGN_SYSTEM=on` | the `design-system-check` skill (hardcoded-colour grep, Tailwind-oriented) |
 | **Dashboard** | `FABER_DASHBOARD=on` plus `install.sh --dashboard on` | `faber/dashboard/dashboard.sh` — a local Kanban with telemetry, bound to 127.0.0.1 |

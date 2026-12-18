@@ -41,7 +41,7 @@
 - **Autor/data:** {{cto \| senior-developer}} · {{AAAA-MM-DD}}
 
 <!-- Copiar este mini-ADR para decisions.md da demanda; o doc-writer leva o
-     relevante para specs/ no G9 (§15). -->
+     relevante para specs/ na PR da demanda (§15). -->
 
 ## 5. Demandas filhas propostas
 

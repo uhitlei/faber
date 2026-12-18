@@ -23,15 +23,15 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `feature/TASK-*` branches, not `done`/`cancelled`) changes the same files
   against the trunk; `transition.sh` calls it on entering `developed` and
   `ready-for-pr`. Never blocks.
-- **Post-merge smoke.** New key `FABER_CMD_SMOKE` (empty = off): on entering
-  `done`, `transition.sh` runs it through `evidence.sh`, commits the log with
-  the transition and reports it in the output and the issue comment. Red only
-  warns: the task closes and the CTO proposes a `/faber-bug`.
-- **Convention proposal at G9.** When the task's `history` has a regression or
+- **Post-merge smoke.** New key `FABER_CMD_SMOKE` (empty = off):
+  `close-task.sh` runs it after the merge and reports it in the output and the
+  issue comment; nothing is committed. Red only warns: the task closes and the
+  CTO proposes a `/faber-bug`.
+- **Convention proposal.** When the task's `history` has a regression or
   `blocked`, the doc-writer proposes at most one one-line rule in
   `06-CONVENTIONS.md` (`(TASK-XXX)` at the end), in its own commit
   `docs(TASK-XXX): convention proposal`, and reports
-  `convention-proposal:`; the CTO quotes it in the closing PR, whose merge by
+  `convention-proposal:`; the CTO quotes it in the task's PR, whose merge by
   the Owner is the approval.
 - PRD: a verifiable hypothesis in §4 (goals) and a "Depends on" column in the
   roadmap (§11), in the template, the guide and its checklist.
@@ -207,6 +207,34 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `CLAUDE.md` and runs `bash -n` on every installed script.
 
 ### Changed
+- **One PR per task.** The documentation-only closing PR is gone.
+  - In `/faber-pr` the doc-writer consolidates the specs on `feature/TASK-XXX`
+    itself, after the trunk integration and before the PR. Entering `pr-open`
+    requires its handoff, with evidence newer than the last entry into
+    `ready-for-pr`/`developed`, or `doc_sync: not-applicable` with a reason
+    (`open-pr.sh --no-docs`). The `pr` field is now optional.
+  - New `open-pr.sh`: fetches the trunk, records `pr-open`, publishes the branch
+    and only then creates the PR, so the merge carries `pr-open` to the trunk.
+  - **`done` is derived**: the trunk copy of `state.yaml` in `pr-open` means the
+    PR was merged. New `effective-state.sh` computes it (`--all` reads every task
+    at once); `gate-check.sh`, `gate-set.sh`, `transition.sh`, `/faber-status`,
+    `/faber-resume` and the dashboard use it. `transition.sh … done` is refused.
+  - New `close-task.sh` (what `/faber-approve` G8 runs): checks the merged PR and
+    the cleanup first, changing nothing if either fails; then runs the smoke,
+    records G8/G9 on the issue, closes it, moves the board and calls
+    `worktree.sh clean`. No commit and no push to the trunk.
+    `worktree.sh clean --check` is the same check with no effect.
+  - With `FABER_GH=off` both scripts work through git alone, with or without a
+    remote: `open-pr.sh` prints `PR=manual` and leaves the PR or the merge commit
+    to the Owner.
+  - Fast lane: in `ready-for-pr`, documentation under `FABER_SPECS_DIR` (`.md`,
+    `.mmd`, `.png`) no longer counts towards the size limit or the risky paths;
+    it is the doc-writer's consolidation.
+  - The merge must be "Create a merge commit": squash and rebase leave the
+    branch's commits outside the trunk and `close-task.sh` refuses.
+  - Existing installs: `/faber:update` brings the new scripts; the changed files
+    need `install.sh --force` or a manual diff. A task already merged without
+    `pr-open` on the trunk gets the recipe printed by `close-task.sh`.
 - **The machine contract is English end to end.** `new-task.sh` writes
   `task`, `title`, `type`, `created_at`, `updated_at`; `gate-set.sh` writes
   `approver`, `at`, `evidence`, `note`; the gate-check messages, the board
@@ -357,18 +385,10 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   and an existing `.claude/settings.json` is merged, never replaced.
 - **The commits made after the G8 merge were lost.** G8, G9, `done` and the
   smoke log were committed on `feature/TASK-XXX`, which never went back to the
-  trunk, and `worktree.sh clean` then deleted that branch (local and remote)
-  saying the history was kept. Now `/faber-approve` G8 opens
-  `docs/TASK-XXX-specs` from the feature (`git switch -c` + merge of the
-  trunk), records G8, G9 and `done` there and pushes it as the closing PR; the
-  doc-writer commits on that branch, measures its evidence against the trunk
-  (`git diff --stat origin/<trunk> -- specs/`, which a commit does not empty),
-  and the CTO commits the handoff and the evidence it leaves there before G9.
-  `clean` still refuses (exit 2) when the remote branch has a commit outside
-  the trunk (no G8 merge), and also when the local one has a commit outside the
-  trunk and the local `docs/TASK-XXX-specs`; it finds the worktree through a
-  symlinked path (`pwd -P`) and works when run from inside the worktree it
-  removes. New end-to-end case walks a task to `done` against a bare remote.
+  trunk, and `worktree.sh clean` then deleted that branch. Nothing is committed
+  after the merge any more (see *One PR per task* under Changed). `clean`
+  refuses (exit 2) when the remote or the local branch has a commit outside the
+  trunk; it finds the worktree through a symlinked path (`pwd -P`).
 - H1 no longer denies a glob that only reaches a task's `evidence/` or
   `handoffs/` (`ls faber/tasks/TASK-1/evidence*`); a glob with `../` is still
   denied.

@@ -2,7 +2,7 @@
 
 <!-- Template da SPEC CANÔNICA de feature (padrão RFC, 17 seções) — destino de
      `@@FABER_SPECS_DIR@@/features/NN-nome/SPEC.md`. Usado pelo /faber-init
-     (bootstrap) e pelo doc-writer (spec-sync, G9). Proporcional: inclua só as
+     (bootstrap) e pelo doc-writer (spec-sync, /faber-pr). Proporcional: inclua só as
      seções aplicáveis; a seção 17 (CHANGELOG) é SEMPRE mantida. Remover os
      comentários ao preencher; nenhum {{...}} pode sobrar. -->
 

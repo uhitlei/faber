@@ -11,7 +11,13 @@ Sessões são descartáveis; a fonte de verdade é o disco (CLAUDE.md §5).
 Nunca confie na memória de sessões anteriores: **o que não está em disco não
 aconteceu**.
 
-0. **Abra o worktree** (isolamento de concorrência entre instâncias; a mecânica
+0. **Estado efetivo primeiro:** `git fetch -q origin @@FABER_TRUNK@@` e
+   `faber/scripts/effective-state.sh TASK-XXX`. `STATE=done` (declarado ou
+   derivado: a PR já foi mergeada) → **não** abra o worktree nem retome: a
+   demanda acabou. Se a issue ainda estiver aberta, o próximo passo é
+   `/faber-approve TASK-XXX G8` (`close-task.sh`); mudança nova = nova demanda
+   vinculada (`related_to`).
+   **Abra o worktree** (isolamento de concorrência entre instâncias; a mecânica
    é do script, nunca manual):
    `faber/scripts/worktree.sh open TASK-XXX`
    - Ele faz `fetch` do **trunk atual** (`@@FABER_TRUNK@@`), resolve

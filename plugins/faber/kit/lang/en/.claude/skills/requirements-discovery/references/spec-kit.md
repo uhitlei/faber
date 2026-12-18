@@ -24,6 +24,6 @@ tools as a side effect of discovery.
 
 An approved revision corresponds to exactly one set of requirements. When the
 PRD, the BRD or the spec changes, reconcile the model, redo the affected
-projections and revalidate the seal. At the G9 consolidation, the doc-writer
+projections and revalidate the seal. At the consolidation (`/faber-pr`), the doc-writer
 preserves the IDs and the origin in the SPEC RFC; the discovery package remains
 as the demand's historical trail.

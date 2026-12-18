@@ -2,7 +2,7 @@
 
 <!-- Template for the CANONICAL feature SPEC (RFC pattern, 17 sections) —
      destined for `@@FABER_SPECS_DIR@@/features/NN-name/SPEC.md`. Used by
-     /faber-init (bootstrap) and by the doc-writer (spec-sync, G9).
+     /faber-init (bootstrap) and by the doc-writer (spec-sync, /faber-pr).
      Proportional: include only the applicable sections; section 17 (CHANGELOG)
      is ALWAYS kept. Remove the comments as you fill it in; no {{...}} may
      survive. -->
