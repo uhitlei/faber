@@ -593,6 +593,53 @@ class TesteProjecaoSintetica(unittest.TestCase):
         return itens
 
 
+class TesteDoneDerivado(unittest.TestCase):
+    """Cópia do trunk em pr-open = PR mergeada = done (ARQUITETURA §6.3)."""
+
+    def setUp(self):
+        self.raiz = Path(tempfile.mkdtemp(prefix="teste-derivado-"))
+        self.addCleanup(shutil.rmtree, self.raiz, True)
+        self.git("init", "-q", "-b", "principal")
+        self.git("config", "user.email", "teste@faber.local")
+        self.git("config", "user.name", "teste")
+        (self.raiz / "faber" / "config").mkdir(parents=True)
+        (self.raiz / "faber" / "config" / "faber.env").write_text('FABER_TRUNK="principal"  # trunk\n', encoding="utf-8")
+        self.commit("TASK-1", "pr-open", "2026-08-01T10:00:00-03:00")
+        self.git("checkout", "-q", "-b", "feature/TASK-2")
+        self.commit("TASK-2", "pr-open", "2026-08-02T10:00:00-03:00")
+        self.git("checkout", "-q", "principal")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.raiz)] + list(args), check=True, capture_output=True)
+
+    def commit(self, nome, estado, em):
+        pasta = self.raiz / "faber" / "tasks" / nome
+        pasta.mkdir(parents=True)
+        (pasta / "state.yaml").write_text(state(estado=estado, atualizada=em, demanda=nome, titulo=nome), encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", nome)
+
+    def estados(self):
+        projecao = leitor.projetar(raiz=self.raiz, esquema=ESQUEMA)
+        self.assertEqual(projecao["falhas"], [])
+        return {d["nome"]: (d["estado"], d["coluna"]) for d in projecao["demandas"]}
+
+    def test_pr_open_no_trunk_e_done_e_na_feature_nao(self):
+        self.assertEqual(self.estados(), {"TASK-1": ("done", "Done"), "TASK-2": ("pr-open", "PR Open")})
+
+    def test_com_remoto_vale_a_ref_do_remoto(self):
+        # PR mergeada no remoto, trunk local atrasado
+        self.git("update-ref", "refs/remotes/origin/principal", "feature/TASK-2")
+        self.assertEqual(self.estados()["TASK-2"], ("done", "Done"))
+
+    def test_gate_corrente_some_no_done_derivado(self):
+        c = leitor.ler_state(state(estado="pr-open"), ESQUEMA, "TASK-9")
+        c["gates"] = {"G8": {"status": "pending"}}
+        self.assertEqual(leitor.montar_demanda("TASK-9", [c], ESQUEMA)["gate_corrente"], "G8")
+        c["no_trunk"] = True
+        self.assertIsNone(leitor.montar_demanda("TASK-9", [c], ESQUEMA)["gate_corrente"])
+
+
 class TesteFabricaReal(unittest.TestCase):
     """Sobre as demandas REAIS desta instalação — o que a AC-1 promete.
 

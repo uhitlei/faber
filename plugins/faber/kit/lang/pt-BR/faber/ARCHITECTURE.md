@@ -132,13 +132,16 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
                     ▼
    ══ GATE G6 · MINHA AVALIAÇÃO ══ (OWNER testa e aprova)
                     ▼
-     /faber-pr → CTO confere gates + branch atualizada + descrição
-     consolidada (o quê/por quê/como testar/risco/rollback) → PR
+     /faber-pr → CTO confere gates + integra o trunk → doc-writer (Sonnet),
+     na própria feature branch: specs/ + CHANGELOG + diagramas → sanidade
+     → G7 → descrição consolidada (o quê/por quê/como testar/risco/rollback/
+     documentação) → open-pr.sh: pr-open publicado e só então a PR única
                     ▼
-   ══ GATE G8 · MERGE ══ (SEMPRE o OWNER, no GitHub)
+   ══ GATE G8 · MERGE ══ (SEMPRE o OWNER, no GitHub; merge commit)
                     ▼
-     doc-writer (Sonnet), na docs/TASK-XXX-specs: consolida specs/ + CHANGELOG + diagramas
-     → limpa rascunhos → GATE G9 · DONE → worktree.sh clean
+     done DERIVADO (o pr-open chega ao trunk pelo merge) → /faber-approve G8
+     → close-task.sh: G8/G9 na issue, issue fechada, board, worktree.sh clean
+     (sem commit, sem PR)
 ```
 
 Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue + coluna do board movida por script (`transition.sh`), sem consumo de LLM. Com `FABER_INTERACTION=gates`, o CTO encadeia os trechos entre gates humanos sem parar; com `step-by-step`, para ao fim de cada comando.
@@ -167,9 +170,9 @@ Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue
 | 8 | `code-review` | Review & Validation | code-reviewer + CTO | `developed` + branch no remoto | Parecer sem bloqueio crítico |
 | 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops | G4 aprovado + `review.md` | E2E (se UI) + ACs + banco + análise estática verdes |
 | 10 | `my-review` | My Review | **Owner** (G6) | G5 verde; ambiente pronto; roteiro na issue | "TASK-XXX validada" |
-| 11 | `ready-for-pr` | My Review | CTO (G7) | G6 aprovado | Branch atualizada com o trunk; descrição de PR |
-| 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + campo `pr` | Merge feito pelo Owner no GitHub |
-| 13 | `done` | Done | doc-writer (G9) | G1–G8 aprovados/n.a. | specs consolidadas na `docs/TASK-XXX-specs` (PR de fechamento); CHANGELOG; issue fechada; **branch apagada** (`worktree.sh clean`) |
+| 11 | `ready-for-pr` | My Review | CTO (G7) + doc-writer | G6 aprovado | Branch atualizada com o trunk; specs consolidadas na própria branch; descrição de PR |
+| 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + consolidação documental (handoff do doc-writer depois da última entrada em `ready-for-pr`, ou `doc_sync: not-applicable` com motivo); a PR nasce depois (`open-pr.sh`) | Merge feito pelo Owner no GitHub (merge commit) |
+| 13 | `done` | Done | CTO (G9) | **Derivado**: cópia do trunk em `pr-open` (§6.3) | G8/G9 na issue, issue fechada, **branch apagada** — `close-task.sh`, sem commit |
 | 14 | `blocked` | Blocked | quem bloqueou | Motivo obrigatório | Retorna ao estado de origem |
 | 15 | `cancelled` | — (issue fechada) | **Owner** | Decisão explícita (`--reason`) | Motivo registrado |
 
@@ -177,7 +180,9 @@ Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue
 
 ### 6.3 Cópia autoritativa entre fontes divergentes
 
-Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e refs do git). **A cópia autoritativa é a de maior `updated_at`**, varrendo todas as fontes conhecidas. Um `state` fora da lista fechada dos 15 é **leitura inválida**, nunca estado, e nunca vence de uma cópia válida. Todo leitor agregado (ex.: `faber/dashboard/`) implementa esta regra.
+Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e refs do git). **A cópia autoritativa é a de maior `updated_at`**, varrendo todas as fontes conhecidas. Um `state` fora da lista fechada dos 15 é **leitura inválida**, nunca estado, e nunca vence de uma cópia válida. Todo leitor agregado (ex.: `faber/dashboard/`) implementa esta regra e, sobre a cópia escolhida, aplica o `done` derivado (abaixo): sem isso, demanda concluída aparece como `pr-open`.
+
+**`done` derivado:** o `state.yaml` entra no trunk com `state: pr-open` (último commit da PR) e só o merge leva um `pr-open` ao trunk. Logo, **cópia do trunk (`origin/@@FABER_TRUNK@@`; sem remoto, a branch local) em `pr-open` = PR mergeada = estado efetivo `done`**; na branch da demanda, `pr-open` continua sendo "aguardando o merge". Quem calcula é `faber/scripts/effective-state.sh` (`--all` lê todas de uma vez; refs locais, sem rede; ref atrasada não deriva — o `open-pr.sh` faz `git fetch` do trunk antes; `gate-set.sh`/`gate-check.sh` não). Consequências: no trunk, demanda concluída mostra `pr-open` com G8/G9 `pending` — o registro de G8/G9 está na issue (`close-task.sh`); `gate-set.sh` e `gate-check.sh` tratam o `done` derivado como `done` (nada é registrado nem transicionado depois do merge), e o `gate-check.sh` bloqueia a transição para `done` (o fechamento é o `close-task.sh`). O merge esperado é "Create a merge commit": squash/rebase deixa os commits fora do trunk e o `worktree.sh clean --check` recusa a faxina.
 
 ---
 
@@ -191,9 +196,9 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 | **code-reviewer** | Subagente | **Opus** | Review de contexto limpo (diff + spec + convenções) | Corrigir código; aprovar o próprio parecer | diff, spec, 06/03 | `review.md`, tarefas |
 | **qa** | Subagente | Sonnet | Fase spec: testabilidade, cenários, matriz. Validação: E2E, ACs, regressão, evidências | Afrouxar critério; validar sem executar | spec, 05-TESTING, testes | cenários na spec, testes E2E, evidências, handoff |
 | **devsecops** | Subagente | Sonnet | Impacto em pipeline/secrets/infra/deploy/rollback; opera `sonar-gate` ou lê o CI | Editar workflows sem tarefa aprovada; manusear secrets | workflows, 04, 07 | tarefas na spec, evidência, handoff |
-| **doc-writer** | Subagente | Sonnet | Done: consolida a spec em `@@FABER_SPECS_DIR@@/` (17 seções), CHANGELOG, diagramas | Alterar código; reescrever decisões | pasta da demanda, specs | specs, arquivamento |
+| **doc-writer** | Subagente | Sonnet | `/faber-pr`, antes da PR, na feature branch: consolida a spec em `@@FABER_SPECS_DIR@@/` (17 seções), CHANGELOG, diagramas | Alterar código; reescrever decisões | pasta da demanda, specs | specs, arquivamento |
 
-**Por que um `code-reviewer` separado:** o valor do review vem do contexto limpo — o revisor não carrega o raciocínio de quem implementou. **Por que o `doc-writer`:** a base canônica exige sincronização a cada mudança — responsabilidade distinta, com contexto próprio, paralelizável após o merge.
+**Por que um `code-reviewer` separado:** o valor do review vem do contexto limpo — o revisor não carrega o raciocínio de quem implementou. **Por que o `doc-writer`:** a base canônica exige sincronização a cada mudança — responsabilidade distinta, com contexto próprio; roda antes da PR para a documentação ser revisada junto com o código.
 
 ## 8. Agentes condicionais
 
@@ -233,7 +238,7 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 | G6 | **R/A** | I | — | — | — | — | — | — | — | — |
 | PR (G7) | I | **R** | — | C | — | — | — | — | — | — |
 | Merge (G8) | **R/A** | I | — | — | — | — | — | — | — | — |
-| Consolidação (G9) | I | A | — | — | — | — | — | — | — | **R** |
+| Consolidação das specs (antes da PR) | I | A | — | — | — | — | — | — | — | **R** |
 
 \* Consultado apenas quando o consenso não é atingido em 2 rodadas.
 
@@ -268,10 +273,10 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 | `/faber-spike <tema>` | Investigação com timebox; saída = mini-ADR |
 | `/faber-status [TASK-XXX]` | Estado consolidado lido do disco + `gh` |
 | `/faber-resume TASK-XXX` | Reconstrói o contexto do disco em worktree próprio e continua |
-| `/faber-approve TASK-XXX <gate>` | Registra a aprovação do Owner (G1/G6/G8) e destrava a transição |
+| `/faber-approve TASK-XXX <gate>` | Registra a aprovação do Owner (G1/G6) e destrava a transição; no G8 só roda `close-task.sh` (G8/G9 na issue, faxina) |
 | `/faber-develop TASK-XXX` | Pós-G1: implementação → G3 → review → G4 → validações → G5 |
 | `/faber-validate TASK-XXX` | Prepara o G6: ambiente + build + roteiro na issue |
-| `/faber-pr TASK-XXX` | Pós-G6: G7 (gates, merge do trunk, sanidade) e cria a PR |
+| `/faber-pr TASK-XXX` | Pós-G6: integra o trunk, doc-writer na própria branch, sanidade, G7 e a PR única (`open-pr.sh`) |
 
 ## 13. Hooks (enforcement determinístico)
 
@@ -391,15 +396,15 @@ suggested_next_action: "code-review"
 | G4 | Code Review | CTO | Parecer sem bloqueio crítico; correções fechadas |
 | G5 | Validação técnica | CTO | E2E verde **quando `ui_impact: true`** (5 condições no log) + ACs + banco (se aplicável) + análise estática sem Critical/High **novo** (Medium/Low registrados; exceção só documentada) |
 | G6 | Minha Avaliação | **Owner** | Ambiente validado pelo Owner ("TASK-XXX validada") |
-| G7 | Ready for PR | CTO | Gates anteriores OK; branch atualizada com o trunk; descrição consolidada |
-| G8 | Merge | **Owner** | Manual, no GitHub |
-| G9 | Done | CTO | specs consolidadas na PR de fechamento (`docs/TASK-XXX-specs`) + CHANGELOG + issue fechada + branch apagada |
+| G7 | Ready for PR | CTO | Gates anteriores OK; branch atualizada com o trunk; specs consolidadas na própria branch (ou `doc_sync: not-applicable` com motivo); descrição consolidada com seção "Documentação" |
+| G8 | Merge | **Owner** | Manual, no GitHub (merge commit); registrado na issue pelo `close-task.sh` |
+| G9 | Done | CTO | `done` derivado (§6.3); comentário G8/G9 na issue + issue fechada + branch apagada (`close-task.sh`) |
 
 **DoR (G1):** spec no nível do template do tipo · ACs testáveis · cenários definidos · decisões de design (se aplicável) · refinamento com consenso ou trade-offs · riscos/dependências · tarefas DevSecOps · `ui_impact` declarado · zero dúvida crítica aberta.
 
 **G1 de `developed` a `pr-open`:** todo destino nesse trecho exige G1 aprovado, em qualquer via — o G1 zerado por promoção não se contorna por salto de estado.
 
-**DoD:** checklist pré-merge (`04-DEPLOYMENT §10`) + G1–G9 registrados em `state.yaml` com evidências.
+**DoD:** checklist pré-merge (`04-DEPLOYMENT §10`) + G1–G7 registrados em `state.yaml` com evidências; G8/G9 na issue.
 
 **E2E no G5:** um log do `evidence.sh` só prova execução com as **cinco** condições juntas: (i) `# comando:` casa `FABER_E2E_CMD_REGEX` e não é `--list`/`--dry-run`; (ii) `# exit code: 0`; (iii) sumário real do runner no corpo (`FABER_E2E_SUMMARY_REGEX`); (iv) sem `|` no comando; (v) sem sumário de falha (`FABER_E2E_FAIL_REGEX`). Nome de arquivo com "e2e" ou wrapper `bash script.sh` não são prova.
 
@@ -472,7 +477,7 @@ Artefatos e schema: `.claude/skills/requirements-discovery/references/contract.m
 Templates: `faber/templates/requirements/`. BA escreve fontes/evidências/modelo/
 avaliação e BRD/PRD; PO gera spec da demanda; QA revisa significado e teste.
 BRD/PRD/Spec Kit são projeções do modelo. Spec da demanda governa o escopo
-aprovado; SPEC RFC recebe consolidação no G9. State governa somente workflow.
+aprovado; SPEC RFC recebe consolidação na PR da demanda. State governa somente workflow.
 
 Completude >=95 é índice de cobertura, não confiança estatística. A rubrica
 v1 tem verificações ancoradas a evidências, pesos totalizando 100 e exclusão

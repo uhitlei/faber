@@ -1,13 +1,15 @@
 ---
 name: spec-sync
-description: Consolida a spec de uma demanda concluída em @@FABER_SPECS_DIR@@/ no padrão RFC (17 seções) — atualiza a SPEC.md da feature, o CHANGELOG e os diagramas .mmd, sem duplicar conteúdo. Use no doc-writer, no Done (G9). Merge, nunca cópia.
+description: Consolida a spec de uma demanda em @@FABER_SPECS_DIR@@/ no padrão RFC (17 seções) — atualiza a SPEC.md da feature, o CHANGELOG e os diagramas .mmd, sem duplicar conteúdo. Use no doc-writer, no /faber-pr, na própria feature branch antes da PR (a documentação vai na PR da demanda). Merge, nunca cópia.
 ---
 
 # spec-sync — consolidação canônica em @@FABER_SPECS_DIR@@/
 
 Fonte: `faber/ARCHITECTURE.md` §11, §15 (merge **nunca** duplicação); estrutura
 canônica `@@FABER_SPECS_DIR@@/features/NN-nome/SPEC.md` (`FABER_SPECS_DIR`).
-Idioma: `FABER_LANG` (P6).
+Idioma: `FABER_LANG` (P6). Quando: no `/faber-pr`, depois do G6 e da
+integração com o trunk, na `feature/TASK-XXX` — nunca numa branch separada
+depois do merge. Mudou algo depois? Atualize na mesma branch.
 
 ## Onde consolidar
 

@@ -15,7 +15,9 @@
 #          --no-renames, sem a pasta da demanda) e grava lane_size.actual;
 #          estourou (tamanho, binário, submódulo, symlink, risco, arquivo novo
 #          não-teste, bug sem teste, erro de git) → promove. Árvore suja bloqueia
-#          sem gravar.
+#          sem gravar. Em ready-for-pr, a documentação sob FABER_SPECS_DIR (.md,
+#          .mmd, .png) não conta: é a consolidação do doc-writer, e o resto do diff
+#          já foi medido até ali.
 #   full   promove: lane: full, lane_size.promoted, G1–G5 pending (evidence e
 #          note ficam), volta a refinement se estiver entre ready-for-dev e
 #          pr-open. Nunca volta a fast.
@@ -182,6 +184,9 @@ if d.get("lane") != "fast":
 if sub == "check":
     motivos, arquivos, n, novos = [], [], 0, []
     fora = ["--", ".", f":(exclude){prefixo}"]
+    specs = (E("FABER_SPECS_DIR") or "specs").strip("/")
+    medir = fora + ([f":(top,exclude,glob){specs}/**/*.{x}" for x in ("md", "mmd", "png")]
+                    if d.get("state") == "ready-for-pr" else [])
     try:
         sujo = git("status", "--porcelain", "--untracked-files=all", *fora).splitlines()
         if sujo:
@@ -195,14 +200,14 @@ if sub == "check":
         if not bases:
             raise RuntimeError(f"trunk '{E('FABER_TRUNK')}' não encontrado")
         mb = git("merge-base", "HEAD", *bases).split()[0]
-        for linha in git("diff", "--numstat", "--no-renames", mb, "HEAD", *fora).splitlines():
+        for linha in git("diff", "--numstat", "--no-renames", mb, "HEAD", *medir).splitlines():
             a, r, p = linha.split("\t", 2)
             arquivos.append(p)
             if a == "-" or r == "-":
                 motivos.append(f"'{p}' é binário")
             else:
                 n += int(a) + int(r)
-        novos = git("diff", "--name-only", "--no-renames", "--diff-filter=A", mb, "HEAD", *fora).splitlines()
+        novos = git("diff", "--name-only", "--no-renames", "--diff-filter=A", mb, "HEAD", *medir).splitlines()
         # submódulo (160000) ou symlink (120000) em qualquer lado: o numstat diz 1 linha, o efeito é outro
         for linha in git("diff", "--raw", "--no-renames", mb, "HEAD", *fora).splitlines():
             meta, p = linha.split("\t", 1); modos = meta.split()[:2]

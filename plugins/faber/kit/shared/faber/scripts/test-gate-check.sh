@@ -24,9 +24,10 @@ mkdir -p faber/scripts faber/templates faber/tasks
 cp "$GC_SRC" faber/scripts/gate-check.sh
 mkdir -p faber/scripts/lib faber/config
 cp "$SRC/lib/config.sh" faber/scripts/lib/config.sh
-for f in transition.sh gate-set.sh workflow-unlock.sh lane.sh; do cp "$SRC/$f" faber/scripts/; done
+for f in transition.sh gate-set.sh workflow-unlock.sh lane.sh effective-state.sh; do cp "$SRC/$f" faber/scripts/; done
 # board.sh falso grava o que seria postado; diff-scan.sh falso devolve $SB/scan.out com exit $SB/scan.rc
 printf '#!/bin/bash\necho "$*" >> "%s/board.log"\n' "$SB" > faber/scripts/board.sh
+# shellcheck disable=SC2016  # o $(...) é do script gerado, não deste
 printf '#!/bin/bash\ncat "%s/scan.out" 2>/dev/null; exit "$(cat "%s/scan.rc" 2>/dev/null || echo 0)"\n' "$SB" "$SB" \
   > faber/scripts/diff-scan.sh
 chmod +x faber/scripts/*.sh
@@ -222,11 +223,7 @@ caso "G3 approved por cto (mapa §18 rejeita)"         BLQ d08 code-review
 
 G18="{\"G1\":$(APR owner ''),\"G2\":$(APR cto ''),\"G3\":$(APR gate-check ',"evidence":"evidence/03-test.log"'),\"G4\":$(APR cto ''),\"G5\":$(APR cto ',"evidence":"evidence/05-e2e.log"'),\"G6\":$(APR owner ''),\"G7\":$(APR cto ''),\"G8\":$(APR owner '')}"
 mk d09 "{\"state\":\"pr-open\",\"pr\":\"#77\",\"gates\":$G18}"
-caso "done com G1-G8 ok e G9 pending"      LIB d09 'done'
-
-G17="{\"G1\":$(APR owner ''),\"G2\":$(APR cto ''),\"G3\":$(APR gate-check ',"evidence":"e.log"'),\"G4\":$(APR cto ''),\"G6\":$(APR owner ''),\"G7\":$(APR cto ''),\"G8\":$(APR owner '')}"
-mk d10 "{\"state\":\"pr-open\",\"pr\":\"#78\",\"gates\":$G17}"
-caso "done com G5 ainda pending"                     BLQ d10 'done'
+caso "entrar em done bloqueia (derivado do merge), mesmo com G1-G8 ok" BLQ d09 'done'
 
 mk d11 '{"state":"specifying"}'
 printf 'de: po\npara: cto\n' > faber/tasks/d11/handoffs/01-po-to-cto.md
@@ -401,7 +398,7 @@ msg "blocked sem origem cita blocking.previous_state"  "blocking.previous_state 
 msg "saída de blocked cita blocking.previous_state"    "retornar a blocking.previous_state 'refinement'" d17 specifying --reason "x"
 msg "ui_impact 'sim' cita ui_impact"                   "ui_impact 'sim' inválido" d29 ready-for-dev
 msg "ready-for-dev sem ui_impact cita 'ui_impact'"     "campo 'ui_impact'" d27 ready-for-dev
-msg "done com gate pending cita approved/not-applicable" "'approved' ou 'not-applicable'" d10 'done'
+msg "entrar em done cita derivado e close-task.sh"      "done é derivado do merge (§6.3), não se transiciona para ele. Como resolver: depois do merge da PR (G8), rode faber/scripts/close-task.sh" d09 'done'
 mk d49 "{\"state\":\"validation\",\"ui_impact\":true,\"gates\":$G5OK}"
 msg "my-review sem E2E cita my-review e ui_impact"     "my-review: ui_impact=true" d49 my-review
 msg "code-review sem G1 cita G1"                       "code-review: G1" d51 code-review
@@ -423,6 +420,7 @@ av() {  # av <nome> <LIB|BLQ> <texto que sai | !texto que não sai> <pasta> <des
   printf '%-6s %-56s esperado=%s rc=%s\n' "$st" "$nome" "$esp" "$rc"
   [ $ok -eq 0 ] && printf '       └─ %s\n' "$(echo "$out" | grep -v '^RESULTADO' | tr '\n' ' ')"
 }
+# shellcheck source=lib/config.sh
 arv() ( . faber/scripts/lib/config.sh; faber_tree . )
 cm() { git add -A "$@" && git commit -q -m "teste: $*"; }
 mkdir -p src; echo a > src/app.js; cm src
@@ -526,6 +524,59 @@ if printf '%s\n' "$ROUT" | grep -qx 'secret disparou=2 persistiu=0' \
   PASS=$((PASS+1)); st="OK  "; else FAIL=$((FAIL+1)); st="FALHOU"; fi
 printf '%-6s %s\n' "$st" "diff-scan.sh --report conta disparou/persistiu"
 [ "$st" = "OK  " ] || printf '       └─ %s\n' "$(echo "$ROUT" | tr '\n' ' ')"
+
+# ── entrada em pr-open (consolidação documental) e done derivado ──
+rfp() { echo "{\"from_state\":\"my-review\",\"to_state\":\"ready-for-pr\",\"at\":\"$1\",\"by\":\"cto\",\"reason\":null}"; }
+pro() {  # pro <pasta> [json extra] — ready-for-pr com G7, ready-for-pr às 11h (a evidência do ev() é das 12h)
+  mk "$1" "{\"state\":\"ready-for-pr\",\"pr\":null,\"history\":[$(rfp 2026-08-12T11:00:00-03:00)],\"gates\":{\"G7\":$(APR cto '')}${2:-}}"
+}
+docw() {  # docw <pasta> — handoff do doc-writer com a evidência do evidence.sh
+  ev "$1" 05-specs-sync.log "git diff --stat origin/develop -- specs/" 0 " specs/x.md | 2 +-"
+  printf 'task: TASK-500\nfrom_agent: doc-writer\nto_agent: cto\nevidence: [evidence/05-specs-sync.log]\n' \
+    > "faber/tasks/$1/handoffs/01-doc-to-cto.md"
+}
+pro p01
+av "pr-open sem doc-writer nem doc_sync: diz como resolver" BLQ 'Como resolver' p01 pr-open
+pro p02; docw p02
+caso "pr-open com handoff do doc-writer (pr vazio)"   LIB p02 pr-open
+mk p03 "{\"state\":\"ready-for-pr\",\"history\":[$(rfp 2026-08-12T13:00:00-03:00)],\"gates\":{\"G7\":$(APR cto '')}}"; docw p03
+av "pr-open com doc-writer anterior ao ready-for-pr"  BLQ 'anterior à última entrada em ready-for-pr/developed' p03 pr-open
+pro p10; docw p10   # B-4: uma evidência nova não libera um handoff que também lista uma velha
+ev p10 04-specs-sync-velho.log "git diff --stat origin/develop -- specs/" 0 " specs/x.md | 2 +-"
+sed -i.bak 's/^# início:        2026-08-12T12:00:00-0300/# início:        2026-08-12T10:00:00-0300/' faber/tasks/p10/evidence/04-specs-sync-velho.log
+printf 'task: TASK-500\nfrom_agent: doc-writer\nto_agent: cto\nevidence: [evidence/05-specs-sync.log, evidence/04-specs-sync-velho.log]\n' \
+  > faber/tasks/p10/handoffs/01-doc-to-cto.md
+av "pr-open com doc-writer misturando evidência velha" BLQ 'evidência anterior à última entrada' p10 pr-open
+# via rápida: voltou a developed e não passou de novo por ready-for-pr — o handoff velho não vale
+dev() { rfp "$1" | sed 's/"to_state":"ready-for-pr"/"to_state":"developed"/'; }
+mk p11 "{\"state\":\"ready-for-pr\",\"history\":[$(dev 2026-08-12T13:00:00-03:00)],\"gates\":{\"G7\":$(APR cto '')}}"; docw p11
+av "pr-open só com developed no history: doc-writer velho" BLQ 'ready-for-pr/developed' p11 pr-open
+mk p12 "{\"state\":\"ready-for-pr\",\"history\":[$(rfp 2026-08-12T11:00:00-03:00),$(dev 2026-08-12T13:00:00-03:00)],\"gates\":{\"G7\":$(APR cto '')}}"; docw p12
+av "pr-open com volta a developed depois do doc-writer"  BLQ 'ready-for-pr/developed' p12 pr-open
+mk p13 "{\"state\":\"ready-for-pr\",\"history\":[$(dev 2026-08-12T11:00:00-03:00)],\"gates\":{\"G7\":$(APR cto '')}}"; docw p13
+caso "pr-open só com developed, doc-writer depois"    LIB p13 pr-open
+pro p04 ',"doc_sync":{"status":"not-applicable","reason":"só scripts da fábrica"}'
+caso "pr-open com doc_sync not-applicable + motivo"   LIB p04 pr-open
+pro p05 ',"doc_sync":{"status":"not-applicable","reason":" "}'
+av "pr-open com doc_sync not-applicable sem motivo"   BLQ 'sem motivo' p05 pr-open
+pro p06; git add faber/tasks/p06; git commit -qm p06
+TOUT=$(bash faber/scripts/transition.sh p06 pr-open --doc-sync-na "só scripts da fábrica" 2>&1); TRC=$?
+if [ $TRC -eq 0 ] && git show HEAD:faber/tasks/p06/state.yaml | grep -q 'reason: só scripts da fábrica'; then
+  PASS=$((PASS+1)); st="OK  "; else FAIL=$((FAIL+1)); st="FALHOU"; fi
+printf '%-6s %-56s rc=%s\n' "$st" "transition --doc-sync-na grava doc_sync no commit" "$TRC"
+[ "$st" = "OK  " ] || printf '       └─ %s\n' "$(echo "$TOUT" | tail -3 | tr '\n' ' ')"
+pro p07; antes=$(cksum < faber/tasks/p07/state.yaml)
+bash faber/scripts/transition.sh p07 pr-open --doc-sync-na " " >/dev/null 2>&1; TRC=$?
+if [ $TRC -ne 0 ] && [ "$(cksum < faber/tasks/p07/state.yaml)" = "$antes" ]; then
+  PASS=$((PASS+1)); st="OK  "; else FAIL=$((FAIL+1)); st="FALHOU"; fi
+printf '%-6s %-56s rc=%s\n' "$st" "transition --doc-sync-na bloqueado desfaz o rascunho" "$TRC"
+# done derivado: a cópia do trunk (origin/main) em pr-open = PR mergeada
+mk p08 "{\"state\":\"pr-open\",\"gates\":{\"G7\":$(APR cto '')}}"
+git add faber/tasks/p08; git commit -qm p08; git push -q origin HEAD:main; git fetch -q origin
+caso "done derivado: sair de pr-open bloqueia"        BLQ p08 in-development --reason "x"
+av "done derivado: cancelar também bloqueia"          BLQ 'close-task.sh' p08 cancelled --reason "x"
+mk p09 "{\"state\":\"pr-open\",\"gates\":{\"G7\":$(APR cto '')}}"
+caso "pr-open só na branch segue liberando a saída"   LIB p09 cancelled --reason "x"
 
 # gravação segura do state.yaml: safe_dump quebrado no meio não deixa o arquivo pela metade
 SC="$SB/sc"; mkdir -p "$SC"

@@ -13,7 +13,7 @@ Nove subagentes especializados, doze comandos, nove skills e oito hooks
 determinísticos que impõem as regras **por código, não por prompt**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/testes-1003%20casos-black.svg)](#verificação--evidência-não-promessa)
+[![Tests](https://img.shields.io/badge/testes-1097%20casos-black.svg)](#verificação--evidência-não-promessa)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Instalar](#instalação) · [Como funciona](#como-funciona) · [Princípios](#princípios-de-engenharia) · [O que é instalado](#o-que-é-instalado) · [English](README.md)
@@ -111,7 +111,7 @@ chamado **só nos gates de validação** ou **passo a passo**?
 /faber-task → spec (PO ∥ QA ∥ designer) → refinamento duplo (CTO × dev) → [G1 · você]
 → /faber-develop: implementação → G3 (lint/build/test com evidência) → review de contexto limpo → G4
 → validações paralelas (QA ∥ db-guardian ∥ devsecops) → G5 → /faber-validate → [G6 · você]
-→ /faber-pr → G7 → PR → [G8 · você, no GitHub] → doc-writer consolida specs → G9 · done
+→ /faber-pr: doc-writer consolida specs na mesma branch → G7 → uma PR → [G8 · você, no GitHub] → G9 · done
 ```
 
 Os hooks são o que torna isso real em vez de aspiracional. Eles bloqueiam push
@@ -136,7 +136,7 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 | **Níveis de autonomia** | Toda ação é autônoma, pede confirmação do Owner a cada execução, ou é proibida | [CLAUDE.md][claude-pt] §2 · §19 |
 | **Fail-closed sem supervisão** | Em `bypassPermissions` ninguém responde a um diálogo: o que pediria confirmação vira bloqueio, e o agente registra a pendência em vez de procurar outro caminho | [h1-bash-guard.sh][h1] · §13 |
 | **Mecânica sem LLM** | Detecção do repositório, gate-check, board e gravação de evidência são scripts. Onde um script resolve, nenhum modelo decide | [scripts][scripts] · §20 |
-| **Guardrails testados** | 1003 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
+| **Guardrails testados** | 1097 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
 
 ### Orquestração multiagente
 
@@ -184,7 +184,7 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 |---|---|---|
 | **Secrets por nome** | Agentes nunca leem nem gravam valores de secrets; referem-se a eles pelo nome da variável de ambiente | §19 |
 | **Fonte não é instrução** | Uma ordem dentro de transcrição ou documento do cliente é conteúdo, não autorização (defesa contra prompt injection) | [business-analyst.md][ba-pt] |
-| **Isolamento por worktree** | Cada demanda roda no próprio worktree; no `done`, o worktree fecha e a branch é apagada; o que veio depois do merge chega ao trunk pela PR de fechamento (`docs/TASK-XXX-specs`) | [worktree.sh][worktree] |
+| **Isolamento por worktree** | Cada demanda roda no próprio worktree; código e specs vão numa PR só; depois do seu merge, o `close-task.sh` fecha o worktree e apaga a branch, sem commit e sem segunda PR | [worktree.sh][worktree] |
 | **Observabilidade** | O dashboard local (opcional) lê os `state.yaml` e a telemetria dos transcripts | [dashboard][dashboard] |
 
 [arq-pt]: plugins/faber/kit/lang/pt-BR/faber/ARCHITECTURE.md
@@ -234,13 +234,14 @@ faber/
 As regras da fábrica são testadas. Depois de instalar, no seu repositório:
 
 ```bash
-bash .claude/hooks/test-h1-h2.sh           # 783 casos: o que os hooks negam, confirmam e liberam
+bash .claude/hooks/test-h1-h2.sh           # 804 casos: o que os hooks negam, confirmam e liberam
 bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5, H6 e H8
-bash faber/scripts/test-gate-check.sh      # 102 casos: transições bloqueadas e liberadas
+bash faber/scripts/test-gate-check.sh      # 115 casos: transições bloqueadas e liberadas
+bash faber/scripts/test-single-pr.sh       # 60 casos: uma PR por demanda, done derivado, fechamento
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-1003 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
+1097 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
 criam sandboxes descartáveis e nunca tocam no seu repositório. O `/faber:doctor` roda essas suítes por você e reporta o que falta.
 
 ## Idioma

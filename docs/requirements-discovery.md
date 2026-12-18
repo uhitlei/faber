@@ -89,7 +89,7 @@ and deprecated requirements are preserved but do not count as active scope.
 - `model.yaml` — the requirements register and their origins.
 - BRD/PRD and Spec Kit — projections carrying the same IDs.
 - The task's spec governs the approved implementation; the global SPEC RFC is
-  consolidated at G9.
+  consolidated in the task's PR.
 
 These responsibilities do not overlap. Editing a derived document requires
 reconciling the model, regenerating or reviewing the projections, and sealing

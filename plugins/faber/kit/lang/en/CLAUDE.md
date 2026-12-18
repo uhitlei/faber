@@ -62,6 +62,8 @@ The full flow (`clarification`, `blocked`, `cancelled`): ARCHITECTURE §6.2. Sto
 
 Transition rules: no transition without `gate-check.sh` validating the artifacts of the destination state; every transition = a commit to `state.yaml` + a comment on the issue + the board moved by a script (no LLM); a regression to an earlier state only with a recorded reason; reopening a `done` demand creates a **new linked demand** and never reopens the original.
 
+**One PR per demand** (ARCHITECTURE §5, §6.3): in `/faber-pr`, the doc-writer consolidates `@@FABER_SPECS_DIR@@/` on `feature/TASK-XXX` itself, before the PR, and `open-pr.sh` records `pr-open` and only then creates the PR. After the merge (G8), `done` is **derived** (the `@@FABER_TRUNK@@` copy in `pr-open` = PR merged; `effective-state.sh`): nothing is committed, and `/faber-approve TASK-XXX G8` only runs `close-task.sh`, which records G8/G9 on the issue.
+
 **Fast lane** (`lane: fast`, ARCHITECTURE §14): only through `faber/scripts/lane.sh`, by path and size; no PO, QA, designer or analysis B. A real diff over the limit goes back to the full flow (`refinement`, G1 again). G1, G6, G8 and the clean-context reviewer do not change.
 
 ## 4. Interaction mode (`FABER_INTERACTION`)
@@ -87,7 +89,7 @@ At every stop, write at most: (a) **1 line** with the result; (b) the **path** o
 - Discovery: `requirements/model.yaml` holds the requirements; BRD/PRD/Spec Kit are projections. The approved spec governs development; G1 is bound to the current seal.
 - Handoffs reference **paths**, never pasted content. The same handoff NN from **different** agents is not a collision (the agent's name already tells the files apart): do not renumber.
 - Sessions are disposable: everything that matters goes to disk immediately; `/faber-resume TASK-XXX` rebuilds the context from disk.
-- Demands always run in **their own worktree** (`.claude/worktrees/TASK-XXX`): `new-task.sh` creates it and `/faber-resume` reuses it; working at the repository root is the exception, and only with `--noworktrees` stated by the Owner. On entering `done`, `worktree.sh clean` closes the worktree and **deletes the branch** (local and remote) — it refuses if the branch is not merged.
+- Demands always run in **their own worktree** (`.claude/worktrees/TASK-XXX`): `new-task.sh` creates it and `/faber-resume` reuses it; working at the repository root is the exception, and only with `--noworktrees` stated by the Owner. After the merge, `close-task.sh` (from the root) does the cleanup: `worktree.sh clean` closes the worktree and **deletes the branch** (local and remote) — it refuses, without touching the issue, if the branch is not entirely in the trunk or is checked out in another worktree.
 - Language: `FABER_LANG` (default `pt-BR`) governs specs, issues, handoffs and gate messages.
 
 ## 6. Context economy (ARCHITECTURE §20)

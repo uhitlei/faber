@@ -602,7 +602,7 @@ a{color:var(--agent)}
     ['G6','Minha avaliação','você',1,'Você testa no ambiente local e responde “TASK-42 validada”.'],
     ['G7','Ready for PR','CTO',0,'Gates anteriores ok, branch atualizada com o trunk, descrição da PR consolidada.'],
     ['G8','Merge','você',1,'Manual, no GitHub. Nenhum agente faz merge: o hook H1 nega.'],
-    ['G9','Done','CTO',0,'Specs consolidadas pelo doc-writer, CHANGELOG, issue fechada e branch apagada.']
+    ['G9','Done','CTO',0,'Derivado do merge: G8 e G9 na issue, issue fechada e branch apagada. Nenhum commit depois da PR.']
   ];
   const gatesEl=$('#gates'),gst=$('#gstatus');
   GATES.forEach(g=>{const d=document.createElement('div');d.className='g'+(g[3]?' h':'');

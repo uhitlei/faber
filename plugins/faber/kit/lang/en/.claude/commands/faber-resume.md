@@ -10,7 +10,13 @@ Demand: **$ARGUMENTS**
 Sessions are disposable; the source of truth is the disk (CLAUDE.md §5). Never
 trust the memory of an earlier session: **what is not on disk did not happen**.
 
-0. **Open the worktree** (concurrency isolation between instances; the mechanics
+0. **Effective state first:** `git fetch -q origin @@FABER_TRUNK@@` and
+   `faber/scripts/effective-state.sh TASK-XXX`. `STATE=done` (declared or
+   derived: the PR is already merged) → do **not** open the worktree or resume:
+   the demand is over. If the issue is still open, the next step is
+   `/faber-approve TASK-XXX G8` (`close-task.sh`); a new change = a new linked
+   demand (`related_to`).
+   **Open the worktree** (concurrency isolation between instances; the mechanics
    belong to the script, never to hand):
    `faber/scripts/worktree.sh open TASK-XXX`
    - It fetches the **current trunk** (`@@FABER_TRUNK@@`), resolves

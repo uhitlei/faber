@@ -21,5 +21,5 @@ do G1 e não instale ferramentas como efeito colateral do discovery.
 
 Uma revisão aprovada corresponde a um único conjunto de requisitos. Ao
 alterar PRD, BRD ou spec, reconcilie o modelo, refaça as projeções afetadas e
-revalide o selo. Na consolidação G9, doc-writer preserva os IDs e a origem na
+revalide o selo. Na consolidação (`/faber-pr`), doc-writer preserva os IDs e a origem na
 SPEC RFC; o pacote de discovery continua como trilha histórica da demanda.

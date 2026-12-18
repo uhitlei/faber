@@ -33,7 +33,7 @@ owner/branches depois, ajuste o `.env` e faça um `grep` pelos textos antigos em
 | **E2E** | `FABER_E2E=on`, `FABER_CMD_E2E`, `FABER_E2E_CMD_REGEX`, `_SUMMARY_REGEX`, `_FAIL_REGEX` | exigência de E2E executado no G5 quando `ui_impact: true` (5 condições no log) |
 | **Banco** | `FABER_MIGRATIONS_DIR`, `FABER_MIGRATION_CHECKS` | H2 (imutabilidade de migrations), H3 (termos obrigatórios), Skill `migration-safe`, db-guardian |
 | **Ambiente local** | `FABER_LOCAL_ENV=on`, `FABER_CMD_LOCAL_UP/STATUS/RESET/SEED/STOP` | Skill `local-env` (`local-env.sh` com guard de alvo local) |
-| **Smoke pós-merge** | `FABER_CMD_SMOKE` (vazio = desligado) | `transition.sh … done` roda pelo `evidence.sh` e commita o log com a transição; vermelho só avisa (a demanda fecha assim mesmo) |
+| **Smoke pós-merge** | `FABER_CMD_SMOKE` (vazio = desligado) | `close-task.sh` roda depois do merge (G8) e informa o resultado na saída e no comentário da issue; nada é commitado; vermelho só avisa (a demanda fecha assim mesmo) |
 | **Análise estática** | `FABER_SONAR=on` (+ `install.sh --sonar on`), `FABER_SONAR_PROJECT_KEY` (+ `SONAR_TOKEN`/`SONAR_HOST_URL` por env ou `SONAR_ENV_FILE`) | Skill `sonar-gate` (`sonar-task.sh` publica espelho; `sonar-gate.sh` dá o veredito) |
 | **Design System** | `FABER_DESIGN_SYSTEM=on` | Skill `design-system-check` (grep de cor hardcoded — Tailwind) |
 | **Dashboard** | `FABER_DASHBOARD=on` (+ `install.sh --dashboard on`) | `faber/dashboard/dashboard.sh` (Kanban + telemetria, 127.0.0.1) |

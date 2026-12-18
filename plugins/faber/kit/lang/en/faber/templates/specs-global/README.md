@@ -4,7 +4,7 @@ The project's **canonical** knowledge base, in the RFC pattern (one dense
 `SPEC.md` per feature, plus cross-cutting global documents). Designed to be
 consumed by AI agents and by humans alike. Every new technical decision is
 reflected here before (or immediately after) it is coded — the `doc-writer`
-consolidates at G9.
+consolidates in the demand's PR.
 
 ## Structure
 

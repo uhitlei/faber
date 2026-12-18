@@ -37,6 +37,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$POR" ] || { echo "ERRO: --by <aprovador> é obrigatório"; exit 1; }
+# Demanda em done (declarado ou derivado: PR mergeada) não recebe gate: o commit
+# cairia numa branch já mergeada. G8/G9 vão na issue (close-task.sh).
+# Sem fetch: com a ref do trunk atrasada o derivado não aparece e o gate passa.
+if "$DIR/effective-state.sh" "$TASKS/$TASK" 2>/dev/null | grep -qx 'STATE=done'; then
+  echo "ERRO: $TASK já está em done (declarado ou PR mergeada) — gate não é registrado depois do merge; feche com faber/scripts/close-task.sh $TASK"
+  exit 1
+fi
 # G3 é o juiz objetivo: approved só com o gate-check de developed liberado.
 if [ "$GATE" = G3 ] && [ "$STATUS" = approved ]; then
   GC_OUT=$("$DIR/gate-check.sh" "$TASK" developed 2>&1) || {
@@ -89,6 +96,7 @@ print(f"{gate} ({g['name']}): {status} por {por}")
 PY
 RC=$?; [ $RC -eq 0 ] || exit $RC
 
+# shellcheck disable=SC2015  # o || cobre a falha do add e a do commit, de propósito
 git add "$STATE" && git commit -q -m "chore($TASK): $GATE $STATUS por $POR" \
   || { echo "ERRO: commit falhou"; exit 2; }
 "$BOARD" comment "$N" "🏭 **$TASK**: gate **$GATE** → \`$STATUS\` (por: $POR${EVIDENCIA:+; evidência: $EVIDENCIA})" \

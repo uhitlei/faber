@@ -121,7 +121,7 @@ t "doctor: as suítes citadas existem no repositório instalado" eval 'for f in 
 
 echo "== uso: valores do contrato em inglês =="
 run "$SH" $S/worktree.sh xyz
-{ [ $RC -eq 1 ] && has "{open|close|clean|overlap|list}" "$OUT" && ! has "abrir" "$OUT"; } && ok "worktree.sh: uso lista open|close|clean|overlap|list" || bad "worktree.sh: uso" "$OUT"
+{ [ $RC -eq 1 ] && has "{open|close|clean [--check]|overlap|list}" "$OUT" && ! has "abrir" "$OUT"; } && ok "worktree.sh: uso lista open|close|clean|overlap|list" || bad "worktree.sh: uso" "$OUT"
 run "$SH" $S/gate-set.sh
 { [ $RC -eq 1 ] && has "<pending|approved|rejected|not-applicable>" "$OUT" && ! has "<status>" "$OUT"; } && ok "gate-set.sh: uso lista pending|approved|rejected|not-applicable" || bad "gate-set.sh: uso" "$OUT"
 run "$SH" $S/new-task.sh
@@ -665,6 +665,19 @@ for destino in validation pr-open; do
     && ok "commit extra depois do G4 promove em $destino" || bad "commit extra promove em $destino" "rc=$RC $OUT"
 done
 
+# a consolidação do doc-writer (antes da PR) não conta no tamanho; antes de ready-for-pr, conta
+rapida feature; echo x >> src/a.js; mkdir -p specs/global specs/features/01-x specs/assets/diagrams
+for f in global/06-CONVENTIONS.md features/01-x/SPEC.md assets/diagrams/a.mmd assets/diagrams/b.mmd; do seq 1 60 >> "specs/$f"; done
+muda "consolida specs"; poe "$TK" "d['state']='ready-for-pr'"
+lane "$TK" check
+{ [ $RC -eq 0 ] && yq "$STK" "d['lane']=='fast' and d['lane_size']['actual']['files']==['src/a.js']"; } \
+  && ok "check em ready-for-pr: specs do doc-writer não promovem nem contam" || bad "check com specs em ready-for-pr" "rc=$RC $OUT"
+echo x > specs/global/gera.sh; muda "código em specs"
+lane "$TK" check
+{ [ $RC -eq 3 ] && yq "$STK" "d['lane']=='full'"; } && ok "check em ready-for-pr: arquivo de specs que não é documentação promove" || bad "check com script em specs" "rc=$RC $OUT"
+rapida feature; mkdir -p specs/global; echo x >> specs/global/06-CONVENTIONS.md; muda "specs no desenvolvimento"; poe "$TK" "d['state']='in-development'"
+promove "specs globais antes de ready-for-pr" "caminho de risco (specs/global/)"
+
 # check direto (a demanda fica em intake): cada estouro promove
 rapida feature; seq 1 3 > package-lock.json; muda lockfile;        promove "lockfile" "caminho de risco (package-lock.json)"
 rapida feature; mkdir -p db/migrations; echo x > db/migrations/003.js; muda migration; promove "migration" "caminho de risco (db/migrations/)"
@@ -958,18 +971,24 @@ NT=$(git rev-parse --abbrev-ref HEAD); NT=${NT#feature/}
 { [ $RC -ne 0 ] && has "safe_dump quebrado" "$OUT" && [ -d "faber/tasks/$NT" ] && [ ! -f "faber/tasks/$NT/state.yaml" ]; } \
   && ok "escrita segura: new-task (sem state.yaml pela metade)" || bad "escrita segura: new-task" "rc=$RC nt=$NT $(cat "faber/tasks/$NT/state.yaml" 2>&1 | head -2)"
 
-# ── fechamento: G8, G9 e done chegam ao trunk pela docs/TASK-N-specs ───────
+# ── fechamento: uma PR, done derivado, close-task.sh sem commit ────────────
 echo "== fechamento de ponta a ponta (remoto bare) =="
+t_out() { run "$SH" "$S/$1"; { [ $RC -eq 0 ] && has ", 0 falha(s)." "$(printf '%s' "$OUT" | tail -1)"; } \
+  && ok "$1 passa no projeto instalado" || bad "$1 no projeto instalado" "$(printf '%s' "$OUT" | grep -v '^OK' | head -6)"; }
 RF="$W/fecha"; mkdir -p "$RF"; instala "$RF" >/dev/null; cd "$RF" || exit 1
+t_out test-single-pr.sh
 git init -q --bare "$W/fecha.git" && git remote add origin "$W/fecha.git" && git push -q origin develop main 2>/dev/null
 git clone -q "$W/fecha.git" "$W/fecha-gh" 2>/dev/null
 merge_gh() {  # merge_gh <branch> — o merge do Owner no GitHub
   ( cd "$W/fecha-gh" && git fetch -q origin && git checkout -q -B develop origin/develop \
     && git merge -q --no-ff -m "Merge $1" "origin/$1" && git push -q origin develop ) >/dev/null 2>&1; }
-pr_aberta() {  # pr_aberta <título> [sem-merge] → TK e WT: G1–G7 no push, pr-open só local (como o /faber-pr)
+negados=""
+nega() { for m in "" bypassPermissions; do [ "$(h1 "$1" "$m")" != deny ] || negados="$negados [${m:-default}] $1;"; done; }
+pr_aberta() {  # pr_aberta <título> [sem-merge] → TK e WT: o /faber-pr com o doc-writer, pelo open-pr.sh (FABER_GH=off)
   git checkout -q develop; run "$SH" $S/new-task.sh feature "$1"
   TK=$(printf '%s' "$OUT" | sed -n 's/^OK: \(TASK-[0-9]*\) criada.*/\1/p'); WT=$(printf '%s\n' "$OUT" | sed -n 's/^WORKTREE=//p')
-  ( cd "$WT" && echo "$1" > "src-$TK.txt" && python3 - "faber/tasks/$TK/state.yaml" <<'PY'
+  cd "$WT" || exit 1
+  echo "$1" > "src-$TK.txt"; python3 - "faber/tasks/$TK/state.yaml" <<'PY'
 import sys, yaml
 p = sys.argv[1]; d = yaml.safe_load(open(p)); d["state"] = "ready-for-pr"
 for g in ("G1", "G2", "G3", "G4", "G5", "G6", "G7"):
@@ -977,53 +996,59 @@ for g in ("G1", "G2", "G3", "G4", "G5", "G6", "G7"):
                          approver={"G1": "owner", "G6": "owner", "G3": "gate-check"}.get(g, "cto"))
 yaml.safe_dump(d, open(p, "w"), allow_unicode=True, sort_keys=False)
 PY
-    git add -A && git commit -qm "feat: $1" && git push -q -u origin "feature/$TK" \
-    && "$SH" $S/transition.sh "$TK" pr-open --pr 1 ) >/dev/null 2>&1
+  echo corpo > "faber/tasks/$TK/pr.md"; git add -A && git commit -qm "feat: $1"
+  OPEN="faber/scripts/open-pr.sh $TK --title \"feat(x): y ($TK)\""   # o comando do faber-pr.md
+  run eval "\"$SH\" $OPEN"; SEMDOC="$RC $(git status --porcelain | wc -l | tr -d ' ') $OUT"
+  { mkdir -p specs && echo "# $TK" > "specs/$TK.md" && git add specs && git commit -qm "docs($TK): consolida" \
+    && "$SH" $S/evidence.sh "$TK" specs-sync -- bash -c "git diff --stat origin/develop -- specs/" \
+    && SL=$(cd "faber/tasks/$TK/evidence" && echo *-specs-sync.log) && handoff "$TK" 09 doc-writer "evidence/$SL" \
+    && git add specs "faber/tasks/$TK" && git commit -qm "docs($TK): consolida specs"; } >/dev/null 2>&1
+  for c in "git add specs faber/tasks/$TK && git commit -m \"docs($TK): consolida specs\"" "$OPEN" "faber/scripts/close-task.sh $TK"; do nega "$c"; done
+  run eval "\"$SH\" $OPEN"; ABRE="$RC $OUT"; cd "$RF" || exit 1
   [ "${2:-}" = sem-merge ] || merge_gh "feature/$TK"; git fetch -q origin; }
-pr_aberta "Fecha antigo"
-( cd "$WT" && "$SH" $S/gate-set.sh "$TK" G8 approved --by owner && "$SH" $S/gate-set.sh "$TK" G9 approved --by cto \
-  && "$SH" $S/transition.sh "$TK" "done" ) >/dev/null 2>&1
-caso "fechamento na feature/TASK-N: pr-open, G8, G9 e done só na branch local" "done 4" \
-  "$(git show "feature/$TK:faber/tasks/$TK/state.yaml" | sed -n 's/^state: //p') $(git rev-list --count "origin/develop..feature/$TK")"
+pr_aberta "Fecha" sem-merge
+{ [ "${SEMDOC%% *}" = 1 ] && has "falta a consolidação documental" "$SEMDOC" && [ "$(printf '%s' "$SEMDOC" | cut -d' ' -f2 | head -1)" = 0 ]; } \
+  && ok "open-pr.sh sem doc-writer: bloqueia com o motivo e deixa a árvore limpa" || bad "open-pr sem doc-writer" "$SEMDOC"
+{ [ "${ABRE%% *}" = 0 ] && has "PR=manual" "$ABRE" && git show "origin/feature/$TK:faber/tasks/$TK/state.yaml" | grep -qx 'state: pr-open'; } \
+  && ok "open-pr.sh com o handoff do doc-writer: pr-open publicado na feature" || bad "open-pr com doc-writer" "$ABRE"
+caso "H1 (default e bypass) não nega os comandos da PR única e do fechamento" "" "$negados"
+t "evidência do doc-writer mostra a spec na feature (diff contra o trunk)" eval "grep -q 'specs/$TK.md' '$WT/faber/tasks/$TK/evidence/'*-specs-sync.log"
+run "$SH" $S/close-task.sh "$TK"
+{ [ $RC -eq 2 ] && [ -d "$WT" ] && git ls-remote -q --exit-code origin "feature/$TK" >/dev/null; } \
+  && ok "close-task.sh sem o merge do Owner: exit 2, worktree e feature ficam" || bad "close-task sem merge" "rc=$RC $OUT"
 run "$SH" $S/worktree.sh clean "$TK"
-{ [ $RC -eq 2 ] && has "recuso apagar" "$OUT" && git show-ref -q --verify "refs/heads/feature/$TK"; } \
-  && ok "clean recusa apagar a feature com G8, G9 e done fora do trunk (exit 2, branch fica)" || bad "clean com commit local fora do trunk" "rc=$RC $OUT"
-pr_aberta "Fecha do trunk"
-( cd "$WT" && git fetch -q origin develop && git switch -q -c "docs/$TK-specs" origin/develop ) >/dev/null 2>&1
-run "$SH" $S/worktree.sh clean "$TK"
-{ [ $RC -eq 2 ] && has "transição ready-for-pr -> pr-open" "$OUT"; } \
-  && ok "clean recusa: docs/ saída do trunk deixa o commit do pr-open só na feature" || bad "clean com docs/ saída do trunk" "rc=$RC $OUT"
-pr_aberta "Fecha sem merge" sem-merge
-( cd "$WT" && git fetch -q origin develop && git switch -q -c "docs/$TK-specs" && git merge -q --no-edit origin/develop ) >/dev/null 2>&1
-run "$SH" $S/worktree.sh clean "$TK"
-{ [ $RC -eq 2 ] && has "origin/feature/$TK tem commit fora de origin/develop" "$OUT" && git ls-remote -q --exit-code origin "feature/$TK" >/dev/null \
-  && git show-ref -q --verify "refs/heads/feature/$TK"; } \
-  && ok "clean recusa: docs/ criada sem o merge do Owner (exit 2, feature local e remota ficam)" || bad "clean sem merge do Owner" "rc=$RC $OUT"
-pr_aberta "Fecha pela docs"
-cd "$WT" || exit 1
-negados=""
-nega() { for m in "" bypassPermissions; do [ "$(h1 "$1" "$m")" != deny ] || negados="$negados [${m:-default}] $1;"; done; }
-nega "git switch -c docs/$TK-specs"; git fetch -q origin develop; git switch -q -c "docs/$TK-specs"
-FECHA_COMMIT="git add faber/tasks/$TK && git commit -m \"docs($TK): handoff and evidence\""   # o comando do faber-approve.md
-for c in "git merge --no-edit origin/develop" "$FECHA_COMMIT" "git push -u origin docs/$TK-specs" "gh pr create --base develop --head docs/$TK-specs --title x --body y"; do nega "$c"; done
-caso "H1 (default e bypass) não nega os comandos do fechamento no worktree" "" "$negados"
-# o doc-writer de verdade: spec commitada, evidência e handoff gravados sem commit
-( git merge -q --no-edit origin/develop \
-  && "$SH" $S/gate-set.sh "$TK" G8 approved --by owner && mkdir -p specs && echo "# spec" > specs/b.md \
-  && git add specs && git commit -qm "docs($TK): consolida" \
-  && "$SH" $S/evidence.sh "$TK" specs-sync -- bash -c "git diff --stat origin/develop -- specs/" \
-  && SL=$(cd "faber/tasks/$TK/evidence" && echo *-specs-sync.log) && handoff "$TK" 09 doc-writer "evidence/$SL" \
-  && eval "$FECHA_COMMIT -q" && "$SH" $S/gate-set.sh "$TK" G9 approved --by cto \
-  && "$SH" $S/transition.sh "$TK" "done" && git push -q -u origin "docs/$TK-specs" ) >/dev/null 2>&1
-caso "sequência de fechamento na docs/TASK-N-specs sai 0" 0 "$?"
-t "evidência do doc-writer depois do commit da spec mostra specs/b.md (diff contra o trunk)" grep -q 'specs/b.md' faber/tasks/$TK/evidence/*-specs-sync.log
-run "$SH" $S/worktree.sh clean "$TK"                    # de dentro do worktree que ele remove
-cd "$RF" || exit 1
-{ [ $RC -eq 0 ] && ! git show-ref -q --verify "refs/heads/feature/$TK" && ! git ls-remote -q --exit-code origin "feature/$TK" >/dev/null \
-  && git show-ref -q --verify "refs/heads/docs/$TK-specs" && [ ! -d "$WT" ]; } \
-  && ok "clean (de dentro do worktree) apaga a feature local e remota; handoff e evidência commitados" || bad "clean depois da sequência nova" "rc=$RC $OUT"
-merge_gh "docs/$TK-specs"; git fetch -q origin
-t "PR de fechamento mergeada: trunk com state done, G8 e G9 approved, a spec e o handoff" eval "git show origin/develop:faber/tasks/$TK/state.yaml | python3 -c 'import sys,yaml; d=yaml.safe_load(sys.stdin); g=d[\"gates\"]; sys.exit(0 if d[\"state\"]==\"done\" and g[\"G8\"][\"status\"]==g[\"G9\"][\"status\"]==\"approved\" else 1)' && git cat-file -e origin/develop:specs/b.md && git cat-file -e origin/develop:faber/tasks/$TK/handoffs/09-doc-writer-to-cto.md"
+{ [ $RC -eq 2 ] && has "origin/feature/$TK tem commit fora de origin/develop" "$OUT" && git show-ref -q --verify "refs/heads/feature/$TK"; } \
+  && ok "clean recusa sem o merge do Owner (exit 2, feature local e remota ficam)" || bad "clean sem merge do Owner" "rc=$RC $OUT"
+merge_gh "feature/$TK"; git fetch -q origin; trunk=$(git rev-parse origin/develop)
+( cd "$WT" && "$SH" $S/transition.sh "$TK" "done" ) >/dev/null 2>&1; RC=$?
+{ [ $RC -eq 1 ] && [ -z "$(git -C "$WT" status --porcelain)" ]; } && ok "transition.sh done recusa: o done é derivado" || bad "transition done" "rc=$RC"
+( cd "$WT" && git commit -q --allow-empty -m "fora da PR" )
+run "$SH" $S/close-task.sh "$TK"
+{ [ $RC -eq 2 ] && has "recuso apagar" "$OUT" && [ -d "$WT" ]; } && ok "close-task.sh com commit local fora do trunk: exit 2, nada removido" || bad "close-task com commit fora" "rc=$RC $OUT"
+git -C "$WT" reset -q --keep HEAD~1
+run "$SH" $S/close-task.sh "$TK"
+{ [ $RC -eq 0 ] && ! git show-ref -q --verify "refs/heads/feature/$TK" && ! git ls-remote -q --exit-code origin "feature/$TK" >/dev/null && [ ! -d "$WT" ] \
+  && [ "$(git ls-remote origin refs/heads/develop | cut -f1)" = "$trunk" ] && [ "$(git ls-remote origin 'refs/heads/*' | wc -l | tr -d ' ')" = 2 ]; } \
+  && ok "close-task.sh: worktree e feature apagados, nenhum commit nem branch nova" || bad "close-task depois do merge" "rc=$RC $OUT"
+t "trunk: pr-open (done derivado), a spec e o handoff na mesma PR" eval "git show origin/develop:faber/tasks/$TK/state.yaml | grep -qx 'state: pr-open' && \"$SH\" $S/effective-state.sh $TK | grep -qx STATE=done && git cat-file -e origin/develop:specs/$TK.md && git cat-file -e origin/develop:faber/tasks/$TK/handoffs/09-doc-writer-to-cto.md"
+
+# ── smoke pós-merge: FABER_CMD_SMOKE no close-task.sh ──────────────────────
+echo "== smoke (FABER_CMD_SMOKE) =="
+fecha() {  # fecha <smoke> — demanda mergeada, fechada com FABER_CMD_SMOKE=<smoke>
+  pr_aberta "smoke $1"; setenv "FABER_CMD_SMOKE=$1"; run "$SH" $S/close-task.sh "$TK"; git checkout -q -- faber/config/faber.env; }
+fecha ""
+{ [ $RC -eq 0 ] && ! has "smoke" "$OUT"; } && ok "smoke: chave vazia = nenhuma linha" || bad "smoke vazio" "rc=$RC $OUT"
+fecha "echo ok | grep ok"
+{ [ $RC -eq 0 ] && has "smoke: ok" "$OUT" && [ -z "$(git status --porcelain)" ]; } && ok "smoke: comando com pipe = ok, árvore limpa" || bad "smoke com pipe" "rc=$RC $OUT"
+fecha "comando-que-nao-existe-e2e"
+{ [ $RC -eq 0 ] && has "smoke: FALHOU (exit 127)" "$OUT" && has "AVISO: o smoke falhou" "$OUT" && [ ! -d "$WT" ]; } \
+  && ok "smoke: comando inexistente = FALHOU (exit 127) e AVISO, a demanda fecha" || bad "smoke inexistente" "rc=$RC $OUT"
+pr_aberta "smoke sem a chave"; sed -i.bak '/^FABER_CMD_SMOKE=/d' faber/config/faber.env && rm -f faber/config/faber.env.bak
+run "$SH" $S/close-task.sh "$TK"; git checkout -q -- faber/config/faber.env
+{ [ $RC -eq 0 ] && ! has "unbound" "$OUT" && ! has "smoke" "$OUT"; } \
+  && ok "smoke: faber.env sem a chave (projeto atualizado) = fecha sem linha de smoke" || bad "smoke sem a chave" "rc=$RC $OUT"
+pr_aberta "smoke sem merge" sem-merge; setenv "FABER_CMD_SMOKE=true"; run "$SH" $S/close-task.sh "$TK"; git checkout -q -- faber/config/faber.env
+{ [ $RC -eq 2 ] && ! has "smoke" "$OUT"; } && ok "smoke: fechamento recusado não roda" || bad "smoke com fechamento recusado" "rc=$RC $OUT"
 
 # ── sobreposição: worktree.sh overlap (aviso, nunca trava) ─────────────────
 echo "== sobreposição (worktree.sh overlap) =="
@@ -1064,53 +1089,15 @@ run "$SH" $S/transition.sh "$O2" developed
 { [ $RC -eq 0 ] && ! has "AVISO: $O2" "$OUT" && has "agora em 'developed'" "$OUT"; } && ok "transition developed sai 0 com worktree.sh sem +x" || bad "transition com worktree.sh quebrado" "rc=$RC $OUT"
 chmod +x $S/worktree.sh
 
-# ── smoke pós-merge: FABER_CMD_SMOKE ao entrar em done ─────────────────────
-echo "== smoke (FABER_CMD_SMOKE) =="
-fechavel() {  # fechavel <smoke> → TK em pr-open, G1–G8 aprovados, FABER_CMD_SMOKE commitado
-  nova feature "smoke $1"; setenv "FABER_CMD_SMOKE=$1"
-  poe "$TK" "d['state']='pr-open'; d['pr']='1'; [d['gates'][g].update(status='approved', evidence='x', at='2026-01-01T00:00:00Z', approver={'G1':'owner','G6':'owner','G8':'owner','G3':'gate-check'}.get(g,'cto')) for g in ('G1','G2','G3','G4','G5','G6','G7','G8')]"
-  git add faber/config/faber.env && git commit -qm "e2e: smoke $1" >/dev/null; }
-smokelog() { ls faber/tasks/$TK/evidence/*-smoke.log 2>/dev/null | tail -1; }
-fechavel ""
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 0 ] && [ -z "$(smokelog)" ] && ! has "smoke" "$OUT"; } && ok "smoke: chave vazia = nenhum log e nenhuma linha" || bad "smoke vazio" "rc=$RC $OUT"
-fechavel "true"
-run "$SH" $S/transition.sh "$TK" "done"
-L=$(smokelog)
-{ [ $RC -eq 0 ] && has "smoke: ok (evidence/${L##*/})" "$OUT" && grep -q '^# exit code:     0$' "$L" && grep -q '^# comando:       bash -c true$' "$L" \
-  && git show --stat HEAD | grep -q -- "-smoke.log" && [ -z "$(git status --porcelain)" ]; } \
-  && ok "smoke: true = log com cabeçalho no commit do done, 'smoke: ok', árvore limpa" || bad "smoke true" "rc=$RC log=$L $OUT $(git status --porcelain)"
-fechavel "false"
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 0 ] && has "smoke: FALHOU" "$OUT" && has "AVISO: o smoke falhou" "$OUT" && yq "faber/tasks/$TK/state.yaml" "d['state']=='done'"; } \
-  && ok "smoke: false = FALHOU e AVISO, exit 0, estado done" || bad "smoke false" "rc=$RC $OUT"
-fechavel "comando-que-nao-existe-e2e"
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 0 ] && has "smoke: FALHOU" "$OUT" && grep -q '^# exit code:     127$' "$(smokelog)"; } \
-  && ok "smoke: comando inexistente = exit 127, FALHOU, done segue" || bad "smoke inexistente" "rc=$RC $OUT"
-fechavel "echo ok | grep ok"
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 0 ] && has "smoke: ok" "$OUT"; } && ok "smoke: comando com pipe = ok" || bad "smoke com pipe" "rc=$RC $OUT"
-fechavel "true"; sed -i.bak '/^FABER_CMD_SMOKE=/d' faber/config/faber.env && rm -f faber/config/faber.env.bak
-git add faber/config/faber.env && git commit -qm "e2e: faber.env sem FABER_CMD_SMOKE" >/dev/null
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 0 ] && ! has "unbound" "$OUT" && ! has "smoke" "$OUT" && yq "faber/tasks/$TK/state.yaml" "d['state']=='done'"; } \
-  && ok "smoke: faber.env sem a chave (projeto atualizado) = done sai 0, sem linha de smoke" || bad "smoke sem a chave" "rc=$RC $OUT"
-fechavel "true"; poe "$TK" "d['state']='intake'"
-run "$SH" $S/transition.sh "$TK" specifying
-{ [ $RC -eq 0 ] && [ -z "$(smokelog)" ] && ! has "smoke" "$OUT"; } && ok "smoke: transição para outro estado não roda" || bad "smoke fora do done" "rc=$RC $OUT"
-fechavel "true"; poe "$TK" "d['gates']['G8'].update(status='pending', approver=None)"
-run "$SH" $S/transition.sh "$TK" "done"
-{ [ $RC -eq 1 ] && [ -z "$(smokelog)" ] && ! has "smoke" "$OUT"; } && ok "smoke: done barrado pelo gate-check (G8 pendente) não roda" || bad "smoke com done barrado" "rc=$RC $OUT"
-
 # ── textos das entregas: proposta de convenção e PRD ───────────────────────
 echo "== textos =="
 LG="$RAIZ/plugins/faber/kit/lang"
 for L in pt-BR en; do
-  t "$L: convention-proposal no doc-writer.md e no faber-approve.md" grep -q 'convention-proposal' "$LG/$L/.claude/agents/doc-writer.md" "$LG/$L/.claude/commands/faber-approve.md"
-  t "$L: faber-approve.md commita handoff e evidência do doc-writer com o comando que o e2e roda" grep -qF 'git add faber/tasks/TASK-XXX && git commit -m "docs(TASK-XXX): handoff and evidence"' "$LG/$L/.claude/commands/faber-approve.md"
+  for f in agents/doc-writer.md commands/faber-pr.md; do t "$L: convention-proposal no $f" grep -q 'convention-proposal' "$LG/$L/.claude/$f"; done
   t "$L: doc-writer.md mede a consolidação contra o trunk" grep -qF 'git diff --stat origin/@@FABER_TRUNK@@ -- @@FABER_SPECS_DIR@@/' "$LG/$L/.claude/agents/doc-writer.md"
-  t "$L: faber-approve.md manda a docs/TASK-XXX-specs sair da feature (sem origin/<trunk> no switch)" eval "grep -q 'git switch -c docs/TASK-XXX-specs' '$LG/$L/.claude/commands/faber-approve.md' && ! grep -q 'git switch -c docs/TASK-XXX-specs origin/' '$LG/$L/.claude/commands/faber-approve.md'"
+  t "$L: faber-pr.md chama o doc-writer antes do open-pr.sh" eval "awk '/doc-writer/ && !d {d=NR} /scripts\\/open-pr.sh/ && !o {o=NR} END {exit !(d && o && d<o)}' '$LG/$L/.claude/commands/faber-pr.md'"
+  t "$L: faber-approve.md fecha o G8 pelo close-task.sh" grep -qF 'faber/scripts/close-task.sh TASK-XXX' "$LG/$L/.claude/commands/faber-approve.md"
+  t "$L: nenhum texto manda abrir a docs/TASK-XXX-specs" eval "! grep -rq 'docs/TASK-XXX-specs' '$LG/$L'"
 done
 t "pt-BR: Hipótese e Depende de no prd.template.md e no prd-brd-guide.md" eval "for f in prd.template.md prd-brd-guide.md; do grep -q 'Hipótese' '$LG/pt-BR/faber/templates/'\$f && grep -qi 'depende' '$LG/pt-BR/faber/templates/'\$f || exit 1; done && grep -q 'Depende de' '$LG/pt-BR/faber/templates/prd.template.md'"
 t "en: Hypothesis e Depends on no prd.template.md e no prd-brd-guide.md" eval "for f in prd.template.md prd-brd-guide.md; do grep -qi 'hypothesis' '$LG/en/faber/templates/'\$f && grep -qi 'depends on' '$LG/en/faber/templates/'\$f || exit 1; done"

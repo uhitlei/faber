@@ -8,12 +8,15 @@
 #                   [--pr <numero|url>]
 #   --reason  obrigatório p/ regressão, blocked e cancelled (gate-check exige)
 #   --by     quem executa a transição (default: cto)
-#   --pr      número/URL da PR — usado na transição para pr-open (gate-check
-#             exige campo `pr` preenchido; se já estiver no state, é opcional)
+#   --pr      número/URL da PR — opcional em pr-open (o open-pr.sh cria a PR
+#             depois do pr-open publicado; o link vive na issue)
+#   --doc-sync-na "<motivo>"  só em pr-open: grava doc_sync {status:
+#             not-applicable, reason} no mesmo commit (decisão do CTO: a
+#             demanda não muda specs/). Os hooks não deixam gravá-lo à mão.
 #
 # Via rápida (lane: fast): de developed a pr-open roda antes lane.sh check.
 # developed e ready-for-pr: avisa se outra demanda altera os mesmos arquivos
-# (worktree.sh overlap). done: roda FABER_CMD_SMOKE, se houver (vermelho só avisa).
+# (worktree.sh overlap).
 #
 # Exit: 0 ok · 1 bloqueada pelo gate-check/lane.sh ou uso incorreto · 2 falha git.
 # (Falha de board/issue = aviso, não bloqueia — R4.)
@@ -34,18 +37,20 @@ GC="$DIR/gate-check.sh"
 BOARD="$DIR/board.sh"
 TASKS="$DIR/../tasks"
 
-uso() { echo "uso: transition.sh <TASK-XXX> <estado-destino> [--reason \"...\"] [--by <quem>] [--pr <url>]"; exit 1; }
+uso() { echo "uso: transition.sh <TASK-XXX> <estado-destino> [--reason \"...\"] [--by <quem>] [--pr <url>] [--doc-sync-na \"<motivo>\"]"; exit 1; }
 [ $# -ge 2 ] || uso
 TASK="$1"; DESTINO="$2"; shift 2
-REASON=""; POR="cto"; PR=""
+REASON=""; POR="cto"; PR=""; DOC_NA=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --reason) REASON="${2:?--reason exige texto}"; shift 2 ;;
     --by)    POR="${2:?--by exige valor}"; shift 2 ;;
     --pr)     PR="${2:?--pr exige numero/url}"; shift 2 ;;
+    --doc-sync-na) DOC_NA="${2:?--doc-sync-na exige o motivo}"; shift 2 ;;
     *) uso ;;
   esac
 done
+[ -z "$DOC_NA" ] || [ "$DESTINO" = pr-open ] || { echo "ERRO: --doc-sync-na só vale na transição para pr-open"; exit 1; }
 
 PASTA="$TASKS/$TASK"
 STATE="$PASTA/state.yaml"
@@ -85,13 +90,16 @@ os.replace(sys.argv[1] + ".tmp", sys.argv[1])
 PY
 fi
 
-# pr-open: grava o campo `pr` como rascunho ANTES do gate-check, que
-# exige `pr` preenchido. Mesmo padrão do bloqueio; mesmo rollback se bloquear.
-if [ "$DESTINO" = "pr-open" ] && [ -n "$PR" ]; then
-  python3 - "$STATE" "$PR" <<'PY'
+# pr-open: grava `pr` e/ou `doc_sync` como rascunho ANTES do gate-check, que
+# os lê. Mesmo padrão do bloqueio; mesmo rollback se bloquear.
+if [ "$DESTINO" = "pr-open" ] && [ -n "$PR$DOC_NA" ]; then
+  python3 - "$STATE" "$PR" "$DOC_NA" <<'PY'
 import os, sys, yaml
 d = yaml.safe_load(open(sys.argv[1]))
-d["pr"] = sys.argv[2]
+if sys.argv[2]:
+    d["pr"] = sys.argv[2]
+if sys.argv[3]:
+    d["doc_sync"] = {"status": "not-applicable", "reason": sys.argv[3]}
 with open(sys.argv[1] + ".tmp", "w", encoding="utf-8") as f:
     yaml.safe_dump(d, f, allow_unicode=True, sort_keys=False)
 os.replace(sys.argv[1] + ".tmp", sys.argv[1])
@@ -104,15 +112,6 @@ printf '%s\n' "$OUT"
 if [ "$RC" -ne 0 ]; then
   cp "$ORIG" "$STATE"
   exit 1
-fi
-
-# smoke pós-merge (FABER_CMD_SMOKE vazio = desligado): roda ao entrar em done e
-# vai no commit da transição. Vermelho avisa, não segura — o código já está no trunk.
-SMOKE=""; SMOKE_LOG=""
-if [ "$DESTINO" = "done" ] && [ -n "$FABER_CMD_SMOKE" ]; then
-  SOUT=$("$DIR/evidence.sh" "$TASK" smoke -- bash -c "$FABER_CMD_SMOKE" 2>&1) && SMOKE="smoke: ok" || SMOKE="smoke: FALHOU"
-  SMOKE_LOG=$(printf '%s\n' "$SOUT" | sed -n 's/^evidência: \(.*\) (exit=.*/\1/p' | tail -1)
-  SMOKE="$SMOKE (evidence/${SMOKE_LOG##*/})"
 fi
 
 # aplica a transição no state.yaml
@@ -143,18 +142,17 @@ if [ -n "$AVL" ]; then
   git add "$PASTA/log.md" || exit 2
 fi
 
-git add "$STATE" ${SMOKE_LOG:+"$SMOKE_LOG"} && git commit -q -m "chore($TASK): transição $ATUAL -> $DESTINO${REASON:+ — $REASON}" \
+# shellcheck disable=SC2015  # o || cobre a falha do add e a do commit, de propósito
+git add "$STATE" && git commit -q -m "chore($TASK): transição $ATUAL -> $DESTINO${REASON:+ — $REASON}" \
   || { echo "ERRO: commit da transição falhou"; exit 2; }
 echo "state: $ATUAL -> $DESTINO (commit $(git log --oneline -1 | cut -d' ' -f1))"
-[ -z "$SMOKE" ] || echo "$SMOKE"
-case "$SMOKE" in (*FALHOU*) echo "AVISO: o smoke falhou depois do merge — a demanda fecha assim mesmo; avise $FABER_OWNER_NAME e proponha /faber-bug vinculado a $TASK." ;; esac
 AVISO=""
 case "$DESTINO" in (developed|ready-for-pr) AVISO=$("$DIR/worktree.sh" overlap "$TASK" 2>/dev/null || true) ;; esac
 [ -z "$AVISO" ] || echo "$AVISO"
 
 # projeções issue/board (falha = aviso; reconciliáveis depois — R4)
 "$BOARD" move "$N" "$DESTINO" || echo "AVISO: board não movido (board.sh move $N $DESTINO)"
-"$BOARD" comment "$N" "🏭 **$TASK**: \`$ATUAL\` → \`$DESTINO\`${REASON:+ — motivo: $REASON} (gate-check: liberada; por: $POR)${AV:+ · avisos: $AV}${SMOKE:+ — $SMOKE}${AVISO:+ — $AVISO}" \
+"$BOARD" comment "$N" "🏭 **$TASK**: \`$ATUAL\` → \`$DESTINO\`${REASON:+ — motivo: $REASON} (gate-check: liberada; por: $POR)${AV:+ · avisos: $AV}${AVISO:+ — $AVISO}" \
   || echo "AVISO: comentário não postado"
 
 echo "OK: $TASK agora em '$DESTINO'"

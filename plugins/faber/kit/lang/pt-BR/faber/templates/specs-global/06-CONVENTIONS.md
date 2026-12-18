@@ -31,7 +31,7 @@
 ## 6. Commits e branches
 
 - Commits: `tipo(escopo): descrição` (`feat|fix|chore|docs|test|refactor|perf|style|ci|build|revert`), referenciando `TASK-XXX` quando na branch de demanda (hook H4).
-- Branches: `feature/TASK-XXX` (demandas) · `docs/TASK-XXX-specs` (consolidação pós-merge).
+- Branches: `feature/TASK-XXX` (demandas; código e consolidação de `@@FABER_SPECS_DIR@@/` na mesma PR).
 
 ## 7. Revisão de código — o que o reviewer confere
 

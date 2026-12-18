@@ -41,7 +41,7 @@
 - **Author / date:** {{cto \| senior-developer}} · {{YYYY-MM-DD}}
 
 <!-- Copy this mini-ADR into the demand's decisions.md; the doc-writer carries
-     the relevant part into specs/ at G9 (§15). -->
+     the relevant part into specs/ in the demand's PR (§15). -->
 
 ## 5. Proposed child demands
 
