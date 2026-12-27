@@ -77,5 +77,11 @@ Do this in order — the mechanics belong to the scripts, never to hand:
   Fast lane accepted: `specifying → ready-for-dev` directly (no `refinement` and
   no G2, which `lane.sh` marked `not-applicable`) and ask for G1 saying "fast
   lane" and the expected size (files and lines).
+  **Autonomous mode on** (§24): G1 is neither a stop nor the end of the turn.
+  Before it, cite in `spec.md` the REQs it covers and compare it with the PRD, line by
+  line: a decision already made (name, file, rule) does not change, not even to fit the fast lane.
+  Record it `--by contract --delivery <delivery>`, run `transition.sh TASK-XXX
+  in-development` and, in the same turn, run `/faber-develop` and `/faber-validate` up to
+  G6. A partial summary to the Owner along the way is a stop: do not make one.
 - **`step-by-step`**: stop at step 7 and wait for @@FABER_OWNER_NAME@@ to
   approve each following phase (spec → refinement → G1).

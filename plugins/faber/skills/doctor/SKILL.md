@@ -20,7 +20,7 @@ script or hook operates in this tree, by design. Offer `/faber:install`.
 ## 2. Inventory against what the kit ships
 
 ```bash
-echo "commands: $(ls .claude/commands/faber-*.md 2>/dev/null | wc -l) (expected 12)"
+echo "commands: $(ls .claude/commands/faber-*.md 2>/dev/null | wc -l) (expected 13)"
 echo "agents:   $(ls .claude/agents/*.md 2>/dev/null | wc -l) (expected 9)"
 echo "skills:   $(ls -d .claude/skills/*/ 2>/dev/null | wc -l) (expected 9; 10 with FABER_SONAR=on)"
 echo "hooks:    $(ls .claude/hooks/h?-*.sh 2>/dev/null | wc -l) (expected 8)"
@@ -76,6 +76,7 @@ bash .claude/hooks/test-h1-h2.sh | tail -1
 bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 bash faber/scripts/test-single-pr.sh | tail -1
+bash faber/scripts/test-autonomy.sh | tail -1
 ```
 
 Then prove H1 denies a push to the trunk in this specific repository:

@@ -6,7 +6,7 @@ argument-hint: TASK-XXX
 # /faber-develop
 
 Demanda: **$ARGUMENTS** — pré-condição: estado `in-development` (G1 aprovado
-por @@FABER_OWNER_NAME@@ via `/faber-approve`).
+por @@FABER_OWNER_NAME@@ via `/faber-approve`, ou por contrato, §24).
 
 Este comando encoda a coreografia entre o G1 e o `/faber-validate`. Mecânica sempre
 pelos scripts — nunca manual. Trabalhe no worktree da demanda.

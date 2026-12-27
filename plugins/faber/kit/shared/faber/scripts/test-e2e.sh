@@ -977,6 +977,7 @@ t_out() { run "$SH" "$S/$1"; { [ $RC -eq 0 ] && has ", 0 falha(s)." "$(printf '%
   && ok "$1 passa no projeto instalado" || bad "$1 no projeto instalado" "$(printf '%s' "$OUT" | grep -v '^OK' | head -6)"; }
 RF="$W/fecha"; mkdir -p "$RF"; instala "$RF" >/dev/null; cd "$RF" || exit 1
 t_out test-single-pr.sh
+t_out test-autonomy.sh
 git init -q --bare "$W/fecha.git" && git remote add origin "$W/fecha.git" && git push -q origin develop main 2>/dev/null
 git clone -q "$W/fecha.git" "$W/fecha-gh" 2>/dev/null
 merge_gh() {  # merge_gh <branch> — o merge do Owner no GitHub

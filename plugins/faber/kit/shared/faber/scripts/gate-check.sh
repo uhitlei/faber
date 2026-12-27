@@ -18,7 +18,8 @@
 #   · evidência iniciando com http(s):// é URL (CI/Sonar) — não é checada como
 #     arquivo local;
 #   · "último handoff" ordenado pelo prefixo NUMÉRICO (10 > 2);
-#   · aprovador validado POR GATE (§18): G1/G6/G8 = _schema.owner ·
+#   · aprovador validado POR GATE (§18): G1/G6/G8 = _schema.owner (o G1 também
+#     aceita contract, com contract_hash e delivery gravados pelo gate-set.sh, §24) ·
 #     G3 = gate-check · G2/G4/G5/G7/G9 = cto;
 #   · placeholder '{{' restante em spec.md bloqueia a entrada em ready-for-dev;
 #   · `ui_impact` (true|false) obrigatório para ENTRAR em ready-for-dev — só na
@@ -142,7 +143,7 @@ atual = inst.get("state")
 
 # §18, tabela de gates: quem pode aprovar cada gate.
 APROVADOR_POR_GATE = {
-    "G1": {OWNER}, "G6": {OWNER}, "G8": {OWNER},
+    "G1": {OWNER, "contract"}, "G6": {OWNER}, "G8": {OWNER},
     "G3": {"gate-check"},
     "G2": {"cto"}, "G4": {"cto"}, "G5": {"cto"}, "G7": {"cto"}, "G9": {"cto"},
 }
@@ -188,7 +189,10 @@ for g, dados in gates.items():
     if st == "approved":
         apr = dados.get("approver")
         permitidos = APROVADOR_POR_GATE.get(g, set(schema["approvers"]))
-        if g in schema["human_gates"] and apr != OWNER:
+        por_contrato = g == "G1" and apr == "contract" and apr != OWNER
+        if por_contrato and not (re.fullmatch(r"[0-9a-f]{64}", str(dados.get("contract_hash"))) and dados.get("delivery")):
+            b("G1: aprovado por contrato sem contract_hash/delivery — só o gate-set.sh registra (§24)")
+        if g in schema["human_gates"] and apr != OWNER and not por_contrato:
             b(f"{g}: gate humano com approver '{apr}' — AUTOAPROVAÇÃO rejeitada (§15; só {OWNER})")
         elif apr not in permitidos:
             b(f"{g}: approver '{apr}' não permitido para este gate (§18: {sorted(permitidos)})")

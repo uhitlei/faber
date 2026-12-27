@@ -7,6 +7,23 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **`/faber-bypass`: autonomy contract, phase 1.** The command settles every open
+  point with the Owner (business, product, technical, screens, environment, tests,
+  deliveries, accounts) and writes `faber/autonomy/contract.yaml`. New
+  `faber/scripts/autonomy.sh check|start|stop|status`: `start` is the Owner's "go
+  ahead" (H1 always asks) and refuses an open question of any severity, a stale
+  requirements seal, a test type neither required nor waived with a reason, an
+  unreachable machine, a trunk equal to the production branch, or a production
+  branch with no required PR on GitHub. With the mode on, G1 can be recorded
+  `--by contract --delivery <delivery>`; the gate stores the contract's hash. A
+  changed contract or changed requirements stop counting. G6, G8 and
+  `workflow-unlock.sh` still belong to the Owner.
+- **The mode only reaches the contract's machine.** With the contract active, H1
+  denies `ssh`, `scp`, `sftp`, `rsync` and remote Docker to anything but the
+  contract's SSH alias and, on a shared machine, destructive remote commands
+  outside the project's folder; H1/H2 deny edits to the contract and `~/.ssh`.
+- **Evidence only grows, in every mode.** H1 and H2 deny deleting, moving or
+  overwriting a log already recorded under `evidence/`; new files are free.
 - **H6 self-test at session start.** H6 runs four fixed decisions against the
   installed H1 and H2 (push to the trunk → deny, `git status` → pass, a new
   `state.yaml` by Write → deny, an ordinary Write → pass), passing the

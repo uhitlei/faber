@@ -71,5 +71,11 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
   Via rápida aceita: `specifying → ready-for-dev` direto (sem `refinement` e sem
   G2, que o `lane.sh` marcou `not-applicable`) e peça o G1 dizendo "via rápida"
   e o tamanho previsto (arquivos e linhas).
+  **Modo autônomo ligado** (§24): o G1 não é parada nem fim de turno.
+  Antes dele, cite na `spec.md` os REQ que ela atende e compare-a com o PRD, linha a
+  linha: decisão já tomada (nome, arquivo, regra) não muda, nem para caber na via rápida.
+  Registre-o `--by contract --delivery <entrega>`, faça `transition.sh TASK-XXX
+  in-development` e, no mesmo turno, execute `/faber-develop` e `/faber-validate` até
+  o G6. Resumo parcial ao Owner no meio do caminho é parada: não faça.
 - **`step-by-step`**: pare no passo 7 e aguarde o ok de @@FABER_OWNER_NAME@@
   para cada fase seguinte (spec → refinamento → G1).
