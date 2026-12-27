@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] — autonomy contract, one PR per task, stricter guardrails
+
 ### Added
 - **`/faber-bypass`: autonomy contract, phase 1.** The command settles every open
   point with the Owner (business, product, technical, screens, environment, tests,
@@ -329,9 +331,10 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `gate-check.sh TASK-XXX developed` passes; it prints the BLOQUEIO lines.
 - The H2 deny message names `faber/scripts/lane.sh (lane, lane_size)`
   among the scripts that write `state.yaml`.
-- Test counts: hooks 783 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
-  gate-check 102, requirements 21 (1003 in the installed suites; Sonar adds 22
-  with `--sonar on`), plus 288 in the end-to-end test.
+- Test counts: hooks 982 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
+  gate-check 115, single-pr 60, autonomy 62, requirements 21 (1337 in the
+  installed suites; Sonar adds 22 with `--sonar on`), plus 300 in the
+  end-to-end test.
 - **G3 matches a log by its exact slug or `<label>-`.** `NN-test.log`,
   `NN-test-run.log`, `NN-build-validation.log` and `NN-lint-post-merge.log`
   count; `NN-e2e-test.log`, `NN-rebuild-docs.log`, `NN-latest-smoke.log` and
@@ -511,6 +514,10 @@ only the CTO now: copy the ones the agents need to `08-AGENT-PLAYBOOK.md §3`.
 If you installed a development build whose `faber.env` already has
 `FABER_FAST_DENY_PATHS`, the reinstall keeps that old value: copy the new
 default from `faber.env.example`.
+Update the plugin, then run `/faber:update` in each project. From this version on,
+logs already recorded under `evidence/` cannot be deleted, moved or overwritten by
+the agent, even if you never use `/faber-bypass`: a script of yours that cleans
+that folder through the agent will be denied.
 
 ## [2.0.0] — Faber
 
