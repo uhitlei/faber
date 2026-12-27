@@ -23,6 +23,19 @@
 #         SKIP=, LEFTHOOK=0, GIT_CONFIG_*), gravar core.hooksPath com git config e
 #         chmod -x/rm/mv em .husky/ ou .git/hooks/; deny com no-verify em
 #         FABER_GUARDS_BLOCK.
+#         Evidência só cresce, em qualquer modo: rm, mv, truncate, shred, sed -i, git rm,
+#         find -delete e gravar por cima (>, >>, tee, cp) de arquivo que já existe em
+#         faber/tasks/*/evidence/ ou faber/bootstrap/evidence/. Criar arquivo novo é livre.
+#         Registro de ativação do modo autônomo (.git/faber-autonomy.json): só o
+#         autonomy.sh grava.
+#   Modo autônomo ligado (contrato ativo, §24), em qualquer permission_mode:
+#   deny  ssh/scp/sftp/rsync e docker remoto (--context, -H, DOCKER_HOST) para máquina que
+#         não é o ssh_alias do contrato, e as opções que trocam o destino (-F, -J, -l,
+#         -o HostName=...); sem dedicated, comando remoto destrutivo fora do workdir;
+#         escrita no contrato e no ~/.ssh.
+#   passa gate-set G1 approved --by contract --delivery X (quem confere o contrato é o
+#         script). Em bypass, workflow-unlock vira deny: ninguém para confirmar.
+#   ask   autonomy.sh start, sempre: confirmar o diálogo É o "pode ir" do Owner.
 #   ask   git reset --hard e git clean -f (apagam trabalho não commitado e
 #         evidências); em bypass, deny.
 #   ask   escrita via shell (sed -i, tee, mv, cp, rm, >) em paths protegidos do
@@ -224,6 +237,13 @@ def nega_api(texto, escrita):
                "H1: mutation GraphQL de merge (mergePullRequest/mergeBranch/"
                f"enablePullRequestAutoMerge) é proibida — merge é exclusivo de {OWNER_NOME} "
                "no GitHub (G8/§19).")
+
+
+@functools.lru_cache(maxsize=None)
+def ambiente():
+    """Ambiente do contrato de autonomia ativo, ou None com o modo desligado."""
+    rec = fc.autonomia(cwd) if fc else None
+    return rec["contract"]["environment"] if rec else None
 
 
 def nega_state():
@@ -473,6 +493,8 @@ def sem_redir(av):
     out, pula = [], False
     for a in av:
         m = None if pula else re.search(r"\d*&?[<>]", a)
+        if m and re.search(r"\s", a[:m.start()]):
+            m = None        # espaço antes do >: argumento entre aspas (ssh x "echo a > b")
         if not pula and (not m or m.start()):
             out.append(a[:m.start()] if m else a)
         pula = not pula and bool(re.fullmatch(r"\d*(<<?-?|<>|&?>{1,2}[|&]?)", a))
@@ -854,6 +876,212 @@ def julga_git(av, d, solto, env=()):
     return bool(sub)
 
 
+def nega_evidencia(p):
+    decide("deny",
+           f"H1: '{p}' é evidência já gravada — não se apaga, move nem sobrescreve, mesmo a que "
+           "falhou (em qualquer modo). Rode de novo pelo faber/scripts/evidence.sh: ele cria o próximo "
+           "número, e vale o log mais recente.")
+
+
+# apagar a pasta da demanda (ou a de todas) apaga a evidência junto
+PASTA_EVID = re.compile(r"(^|/)faber(/tasks(/(TASK-|[*?])[^/]*)?|/bootstrap)?/?$", re.I)
+APAGA = {"rm", "mv", "shred", "unlink", "truncate", "rmdir"}
+
+
+def checa_evidencia(av, alvos, d, xargs):
+    """Nega apagar, mover ou gravar por cima de evidência. ponytail: git restore/checkout de
+    evidência commitada e apagar o worktree inteiro passam; o commit dela já está no git."""
+    def junta(a):
+        return os.path.normpath(os.path.join(d, os.path.expanduser(a))).replace(os.sep, "/")
+
+    def existe(a):
+        p = junta(a)
+        return bool(fc.EVIDENCIA.search(p)) and (os.path.isfile(p) or bool(re.search(r"[*?$`]", p)))
+    for a in alvos:
+        if existe(a):
+            nega_evidencia(a)
+    if not av or leitor(av):
+        return
+    for k, t in enumerate(av):
+        nome, args = os.path.basename(t), av[k + 1:]
+        pos = [y for a in args if a[:1] != "-" for y in chaves(a)]
+        some, grava = [], []
+        if nome in APAGA:
+            if nome == "rm" and "--cached" in args:     # git rm --cached: só sai do índice
+                continue
+            corte = nome == "mv" and len(pos) > 1 and not any(a in ("-t", "--target-directory") for a in args)
+            some, grava = (pos[:-1], pos[-1:]) if corte else (pos, [])
+            if xargs and linha_evid:
+                nega_evidencia("evidence/")
+        elif nome in ("sed", "yq", "perl", "ruby") and not leitor(av[k:]) and curta(args, "i"):
+            some = [a for a in pos if fc.EVIDENCIA.search(junta(a))]
+        elif nome == "tee":
+            grava = pos
+        elif nome in ("cp", "install", "ln", "rsync"):
+            grava = pos[-1:]
+        elif nome == "dd":
+            grava = [a[3:] for a in pos if a.startswith("of=")]
+        elif nome == "find" and k == 0 and ("-delete" in av or any(
+                a in ("-exec", "-execdir", "-ok", "-okdir") and escreve(av[j + 1:], "{}") for j, a in enumerate(av))):
+            some = [a for a in pos if "/" in a or a == "."]
+        for a in some:
+            p = junta(a)
+            if fc.EVIDENCIA.search(p) or PASTA_EVID.search(p) and nome != "find" and (
+                    os.path.isdir(os.path.join(p, "tasks")) or not re.search(r"(^|/)faber/?$", p, re.I)):
+                nega_evidencia(a)
+        for a in grava:
+            p = junta(a)
+            nomes = [os.path.join(a, os.path.basename(o)) for o in pos[:-1]] if os.path.isdir(p) else [a]
+            for x in nomes:
+                if existe(x):
+                    nega_evidencia(x)
+
+
+# ── modo autônomo: só a máquina do contrato (§24) ──────────────────────────
+REMOTO = re.compile(r"(?:/\S*bin/)?(ssh|scp|sftp|rsync|mosh|autossh|ssh-copy-id|docker|docker-compose)$")
+SSH_VALOR = {"ssh": "BbcDEeFIiJLlmOoPpQRSWw", "scp": "cDFiJloPSX", "sftp": "BbcDFiJloPRSsX"}
+# opção que leva a outra máquina, a outra configuração ou a outro usuário
+SSH_DESVIA = {"ssh": "FJWlDRw", "scp": "FJDS", "sftp": "FJDS"}
+SSH_O = re.compile(r"(BatchMode|Connect\w+|ServerAlive\w+|StrictHostKeyChecking|LogLevel|Control\w+|RequestTTY|"
+                   r"PasswordAuthentication|Compression|IdentitiesOnly|TCPKeepAlive)\s*[= ]", re.I)
+GERENCIA = {"sudo", "doas", "su", "dd", "shutdown", "reboot", "poweroff", "halt", "systemctl", "service", "kill",
+            "killall", "pkill", "crontab", "useradd", "userdel", "usermod", "passwd", "fdisk", "parted", "mount",
+            "umount", "apt", "apt-get", "yum", "dnf", "apk", "snap"}
+
+
+def nega_remoto(porque):
+    amb = ambiente()
+    alvo = f"'{amb.get('ssh_alias')}'" if amb.get("ssh_alias") else "esta máquina, sem nenhuma remota"
+    decide("deny", f"H1 (modo autônomo): {porque}. O contrato só autoriza {alvo}; outra máquina "
+                   f"exige um novo \"pode ir\" de {OWNER_NOME} (§24).")
+
+
+def compartilhada(texto):
+    """Máquina compartilhada (sem dedicated): comando remoto destrutivo só na pasta do projeto."""
+    raiz = ambiente()["workdir"]
+    fora = f"'{ambiente()['ssh_alias']}' é compartilhada: apagar, mover ou gravar só dentro de {raiz}, com caminho absoluto ou depois de cd"
+
+    def dentro(a, d):
+        p = os.path.normpath(os.path.join(d or "/~", a))
+        return not re.search(r"[$`~]", p) and (p == raiz or p.startswith(raiz + "/"))
+    try:
+        lidos = comandos(texto)
+    except ValueError:
+        nega_remoto("não consegui separar o comando remoto numa máquina compartilhada; escreva um mais simples")
+    d = None
+    for av, alvos, _, toks, _, _, xargs, _ in lidos:
+        if any(os.path.basename(t) in GERENCIA or os.path.basename(t).startswith("mkfs") for t in toks[:len(toks) - len(av) + 1]):
+            nega_remoto(f"'{' '.join(toks[:3])}' mexe na máquina inteira, e ela é compartilhada")
+        if av[:1] == ["cd"] and len(av) > 1:
+            d = os.path.normpath(os.path.join(d or "/~", av[1]))
+        if any(not dentro(a, d) and not a.startswith("/tmp/") for a in alvos):
+            nega_remoto(fora)
+        for k, t in enumerate(av):
+            nome, args = os.path.basename(t), av[k + 1:]
+            if nome in APAGA | {"chmod", "chown", "cp", "ln", "tee"} or nome == "find" and not leitor(av[k:]) \
+                    or nome == "sed" and curta(args, "i") or nome == "rsync" and any(a.startswith("--del") for a in args):
+                pos = [a for a in args if a[:1] != "-"]
+                pos = pos[1:] if nome in ("chmod", "chown", "sed") else pos[:1] if nome == "find" else pos
+                if xargs or not pos or any(not dentro(a, d) for a in pos):
+                    nega_remoto(fora)
+            if nome in ("docker", "docker-compose"):
+                docker_compartilhado(nome, args, dentro(".", d))
+
+
+def docker_compartilhado(nome, args, na_pasta):
+    pos = [a for a in args if a[:1] != "-"]
+    compose = nome == "docker-compose" or pos[:1] == ["compose"]
+    if "prune" in pos or not compose and set(pos[:2]) & {"rm", "rmi", "stop", "kill", "restart", "remove", "down"} \
+            or compose and not na_pasta and set(pos) & {"rm", "stop", "kill", "down", "restart"}:
+        nega_remoto("a máquina é compartilhada: pare e apague contêiner só com docker compose na pasta do projeto")
+
+
+def julga_remoto(nome, args, ent, xargs):
+    """ssh/scp/sftp/rsync/docker em qualquer posição do comando: o destino é o do contrato."""
+    amb = ambiente()
+    if amb is None:
+        return
+    alias = amb.get("ssh_alias")
+    if nome in ("docker", "docker-compose"):
+        j = 0
+        while j < len(args) and args[j][:1] == "-":
+            a, _, v = args[j].partition("=")
+            curto = re.fullmatch(r"-([Hc])(.+)", args[j])
+            if curto and a[:2] != "--":
+                a, v = "-" + curto.group(1), curto.group(2)
+            com_valor = a in ("-H", "--host", "-c", "--context", "--config", "-l", "--log-level", "-f", "--file",
+                              "-p", "--project-name", "--project-directory", "--profile", "--env-file")
+            if com_valor and not v:
+                j += 1
+                v = args[j] if j < len(args) else ""
+            if a in ("-H", "--host", "-c", "--context", "--config"):
+                checa_docker(v)
+                if v != "default" and not v.startswith("unix://") and not amb.get("dedicated"):
+                    docker_compartilhado(nome, args[j + 1:], True)
+            j += 1
+        if args[j:j + 1] == ["context"] and args[j + 1:j + 2] and args[j + 1] in ("use", "create", "update", "import"):
+            if args[j + 1] != "use":
+                nega_remoto(f"docker context {args[j + 1]} muda para onde o docker aponta")
+            checa_docker(args[-1])
+        return
+    if nome in ("mosh", "autossh", "ssh-copy-id"):
+        nega_remoto(f"use ssh em vez de {nome}")
+    pos, j = [], 0
+    while j < len(args):
+        a = args[j]
+        j += 1
+        if nome == "rsync":
+            if a[:1] != "-":
+                pos.append(a)
+            elif re.fullmatch(r"-[a-zA-Z]*[efBMT]|--(rsh|exclude|include|filter|exclude-from|include-from|files-from|rsync-path)", a):
+                j += 1
+            continue
+        if a[:1] != "-" or a == "-":
+            pos.append(a)
+            if nome == "ssh":
+                break       # o resto é o comando remoto
+            continue
+        for k, ch in enumerate(a[1:], 1):
+            if ch not in SSH_VALOR[nome]:
+                continue
+            v = a[k + 1:]
+            if not v:
+                v, j = args[j] if j < len(args) else "", j + 1
+            meio = v.split(":")
+            if ch in SSH_DESVIA[nome] or ch == "o" and not SSH_O.match(v) or ch == "L" and nome == "ssh" and (
+                    len(meio) < 3 or meio[-2] not in ("localhost", "127.0.0.1")):
+                nega_remoto(f"a opção -{ch} do {nome} pode levar a outra máquina ou a outro usuário")
+            break
+    if nome == "ssh":
+        if pos and pos[0] != alias or not pos and xargs:
+            nega_remoto(f"ssh para '{pos[0] if pos else '?'}'")
+        if pos and not amb.get("dedicated"):
+            compartilhada(" ".join(args[j:]) + "\n" + "\n".join(ent))
+        return
+    if xargs:
+        nega_remoto(f"{nome} com destino vindo de xargs")
+    for i, a in enumerate(pos):
+        m = re.match(r"([^/:]+):(.*)$", a, re.S)
+        if nome == "sftp" and i == 0 and not m:
+            m = re.match(r"(.*)()$", a, re.S)
+        if re.match(r"\S*[$`]", a) and not m:
+            nega_remoto(f"{nome} com destino que só se resolve na execução ('{a}')")
+        if not m:
+            continue
+        if m.group(1) != alias or m.group(2)[:1] == ":":
+            nega_remoto(f"{nome} para '{a}'")
+        p = os.path.normpath(m.group(2) or "~")
+        if nome != "sftp" and i == len(pos) - 1 and not amb.get("dedicated") and p != amb["workdir"] \
+                and not p.startswith(amb["workdir"] + "/"):
+            nega_remoto(f"a máquina é compartilhada: copie só para dentro de {amb['workdir']}")
+
+
+def checa_docker(v):
+    alias = ambiente().get("ssh_alias")
+    if v != "default" and not v.startswith("unix://") and not (alias and v in (alias, "ssh://" + alias)):
+        nega_remoto(f"docker apontando para '{v}'")
+
+
 def julga_gh(av):
     """Regras por argumento de um `gh ...` em qualquer posição do comando simples."""
     av = sem_redir(av)
@@ -880,7 +1108,7 @@ def julga_gh(av):
 def piso(t):
     """Regras sobre o texto bruto (as da v2.0.0). Valem sempre, depois das por argumento:
     o H1 nunca fica mais brando que antes."""
-    global DESTRUTIVO, GATE, UNLOCK
+    global DESTRUTIVO, GATE, UNLOCK, INICIO
     if re.search(r"\bgit\b[^\n]*\bpush\b", t):
         alvo = ref_protegida.search(t) or refs_heads.search(t)
         if alvo:
@@ -897,10 +1125,12 @@ def piso(t):
         DESTRUTIVO = DESTRUTIVO or "git reset/clean"
     GATE = GATE or bool(re.search(r"\bgate-set(\.sh)?\b", t) and re.search(r"\bG(1|6|8)\b", t)
                         and re.search(r"\bapproved\b", t))
+    INICIO = INICIO or bool(re.search(r"\bautonomy(\.sh|\.py)?['\"]?\s+(\S+\s+)?['\"]?start\b", t))
     UNLOCK = UNLOCK or bool(re.search(r"\bworkflow-unlock(\.sh)?\b", t) and not re.search(r"--revoke\b", t))
 
 
 DESTRUTIVO = None   # git reset --hard / git clean -f achado (ask; em bypass, deny)
+INICIO = False  # autonomy.sh start: o "pode ir" do Owner
 GATE = UNLOCK = False   # gate-set G1/G6/G8 approved / workflow-unlock achados pelo texto bruto
 CMD = cmd.replace("\\\n", "")
 # palavras do texto todo, sem aspas e separando ${B:-main}: para push com argumento solto
@@ -917,10 +1147,25 @@ def corta(texto, pedacos):
     return texto
 
 
+def g1_contrato(av):
+    """gate-set.sh TASK-N G1 approved --by contract ... com todos os argumentos por extenso."""
+    if not fabrica(av):
+        return False
+    k = next(k for k, a in enumerate(av) if "faber/scripts/" in a)
+    a = av[k + 1:]
+    return (os.path.basename(av[k]) == "gate-set.sh" and a[1:3] == ["G1", "approved"] and a.count("--by") == 1
+            and a[a.index("--by") + 1:][:1] == ["contract"] and not any(re.search(r"[$`]|\{\}", x) for x in a))
+
+
+# quem cita ssh/docker como nome de pacote ou de arquivo, sem executar
+INSTALA = {"brew", "apt", "apt-get", "yum", "dnf", "apk", "npm", "pip", "pip3", "man", "which", "type", "git", "gh",
+           "mkdir", "rm", "cp", "mv", "pgrep", "pkill", "killall"}
+linha_evid = False
 AVISO = None    # (slug, mensagem) de uma regra que só avisa: sai no fim, se nada negar antes
 if CMDS is not None:
     linha_cita = any(cita(av, toks, alvos, ent) for av, alvos, _, toks, ent, *_ in CMDS)
     linha_find = any(find_estado(av, cwd) for av, *_ in CMDS)   # find ... | xargs sed -i
+    linha_evid = bool(fc) and any(re.search(r"\bevidence\b", t) for _, _, _, toks, *_ in CMDS for t in toks)
     exportados = []     # export HUSKY=0; git commit ...
     dir_atual = cwd     # ponytail: cd é seguido em ordem, sem escopo de subshell
     # arquivos que a linha executa (bash x.sh, ./x.sh, . x.sh): heredoc gravado neles é comando
@@ -954,6 +1199,15 @@ if CMDS is not None:
             if fc and fc.bloqueia(cfg, "no-verify"):
                 decide("deny", msg)
             AVISO = AVISO or ("no-verify", msg)
+        if fc:
+            checa_evidencia(av, alvos, dir_atual, xargs)
+            registro = re.compile(re.escape(fc.AUTONOMIA))
+            if any(registro.search(a) for a in alvos) or not leitor(av) and cita(av, toks, alvos, ent, registro):
+                decide("deny", "H1: a ativação do modo autônomo só muda por faber/scripts/autonomy.sh (§24).")
+        for t in toks:
+            m = re.match(r"DOCKER_(HOST|CONTEXT|CONFIG)=(.*)", t)
+            if m and ambiente():
+                checa_docker(m.group(2))
         exportados += toks[1:] if toks[:1] == ["export"] else []
         if nome == "cd" and len(av) > 1:
             dir_atual = os.path.normpath(os.path.join(dir_atual, os.path.expanduser(av[1])))
@@ -963,12 +1217,19 @@ if CMDS is not None:
                 and not any(v in "\n".join(ent) for v in vivos):
             corpos.append("\n".join(ent))
         todas.update(m for m in mensagens(toks) if re.search(r"\s", m))
+        # G1 por contrato, escrito por extenso: não é decisão humana, o gate-set.sh confere (§24)
+        if g1_contrato(av):
+            cortes.append(seg)
         if nome in LEITORES:
             cortes += [seg] if topo and not re.search(r"\$\(|`", seg) else []
             continue
         # git/gh em qualquer posição: o embrulho (strace, flock, find -exec...) não esconde
         viu = False
         for k, t in enumerate(toks):
+            r = REMOTO.match(t)
+            if r and not (k and re.fullmatch(r"-[a-zA-Z]*e|--rsh", toks[k - 1])) and not (
+                    av and os.path.basename(av[0]) in INSTALA):
+                julga_remoto(r.group(1), sem_redir(toks[k + 1:]), ent, xargs)
             if os.path.basename(t) == "git":
                 solto = "xargs" in map(os.path.basename, toks[:k]) or any(re.search(r"[$`]|\{\}", a) for a in toks[k:])
                 viu = julga_git(toks[k:], dir_atual, solto, toks[:k] + exportados) or viu
@@ -995,6 +1256,14 @@ else:
             r">|\b(tee|mv|cp|rm|dd|truncate|ln|install|rsync|sponge|node|ruby|python[\d.]*)\b"
             r"|\b(sed|perl|yq)\b[^\n]*\s-[a-zA-Z]*i|\bgit\b[^\n]*\b(checkout|restore)\b", ansi(CMD)):
         nega_state()
+    if fc and fc.AUTONOMIA in ansi(CMD):
+        decide("deny", "H1: a ativação do modo autônomo só muda por faber/scripts/autonomy.sh (§24).")
+    if re.search(r"\bevidence\b", ansi(CMD)) and re.search(
+            r"\b(rm|mv|shred|unlink|truncate)\b|\bsed\b[^\n]*\s-[a-zA-Z]*i|\s-delete\b", ansi(CMD)):
+        nega_evidencia("evidence/")
+    if re.search(r"\b(ssh|scp|sftp|rsync|mosh|autossh)\s|DOCKER_(HOST|CONTEXT)|\bdocker\b[^\n]*\s(-H|--host|-c|--context)\b",
+                 ansi(CMD)) and ambiente():
+        nega_remoto("não consegui separar um comando que cita máquina remota; escreva um mais simples")
     # find ... | xargs sh -c: o shell conta como quem grava, igual ao find -exec sh -c
     if re.search(r"\bxargs\b[^|;&\n]*\b((ba|z|da|k)?sh|eval)\b", ansi(CMD)):
         for m in re.finditer(r"\bfind\b[^|;&\n]*", CMD):
@@ -1042,6 +1311,8 @@ for rx in (fc.regexes(cfg, "FABER_CMDS_CONFIRM") if fc and not BYPASS else []):
 paths = [".github/workflows/", ".claude/settings.json", ".claude/hooks/", "faber/config/faber.env"]
 paths += (fc.lista(cfg, "FABER_PROTECTED_PATHS") if fc else [])
 paths += (fc.lista(cfg, "FABER_SECRET_FILES") if fc else [".env", ".env.local"])
+if re.search(r"\.ssh/|faber/autonomy", ansi(cmd)) and ambiente():   # o alias e o contrato que o Owner aprovou
+    paths += [".ssh/", "faber/autonomy/contract.yaml"]
 mig = (cfg.get("FABER_MIGRATIONS_DIR") or "").strip("/")
 if mig:
     paths.append(mig + "/")
@@ -1101,7 +1372,8 @@ def roda(script):
                     yield av[k + 1:] + (PALAVRAS_CMD if solto else [])
 
 
-if GATE or any(set(a) & {"G1", "G6", "G8"} and "approved" in a for a in roda("gate-set")):
+if GATE or any(set(a) & {"G1", "G6", "G8"} and "approved" in a and not g1_contrato(["faber/scripts/gate-set.sh"] + a)
+               for a in roda("gate-set")):
     decide("ask",
            "H1: registro de gate HUMANO (G1/G6/G8) como 'approved' — confirmar este "
            f"diálogo é a aprovação de {OWNER_NOME} (§15/§19). "
@@ -1110,10 +1382,21 @@ if GATE or any(set(a) & {"G1", "G6", "G8"} and "approved" in a for a in roda("ga
 # 9. workflow_unlock também é decisão do Owner (§19): sem este ask, o agente
 #    se autorizaria a editar workflows — e em bypass nada mais o impediria.
 if UNLOCK or any("--revoke" not in a for a in roda("workflow-unlock")):
+    if BYPASS and ambiente():
+        decide("deny",
+               "H1 (modo autônomo): workflow_unlock é decisão humana e não há ninguém na tela. Bloqueie a "
+               f"demanda (transition.sh ... blocked --reason) e registre o pedido para {OWNER_NOME}.")
     decide("ask",
            "H1: workflow_unlock libera a edição de .github/workflows/ na demanda — "
            f"confirmar este diálogo é a autorização de {OWNER_NOME} (§19). "
            "CTO sem ordem explícita do Owner: cancele.")
+
+# 10. "Pode ir" do modo autônomo (§24): confirmar o diálogo É a aprovação do contrato.
+if INICIO or any("start" in a for n in ("autonomy", "autonomy.py") for a in roda(n)):
+    decide("ask",
+           "H1: autonomy.sh start liga o modo autônomo — confirmar este diálogo é o \"pode ir\" de "
+           f"{OWNER_NOME} para o contrato (entregas, máquina, testes e ajustes do faber.env que o "
+           "autonomy.sh check resumiu). CTO sem ordem explícita do Owner: cancele.")
 
 if AVISO:
     fc.avisa(cwd, *AVISO)

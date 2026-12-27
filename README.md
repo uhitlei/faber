@@ -9,11 +9,11 @@
 
 **A gated software factory for Claude Code.**
 
-Nine specialised subagents, twelve commands, nine skills and eight deterministic
+Nine specialised subagents, thirteen commands, nine skills and eight deterministic
 hooks that enforce the rules **in code, not in prompts**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1097%20cases-black.svg)](#verification--evidence-not-promises)
+[![Tests](https://img.shields.io/badge/tests-1338%20cases-black.svg)](#verification--evidence-not-promises)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Install](#install) · [How it works](#how-it-works) · [Principles](#engineering-principles) · [What gets installed](#what-gets-installed) · [Português](README.pt-BR.md)
@@ -138,7 +138,7 @@ read the code. The `§N` references point to the section of the
 | **Autonomy tiers** | Every action is autonomous, needs the Owner's confirmation on each run, or is forbidden | [CLAUDE.md][claude-en] §2 · §19 |
 | **Fail-closed when unattended** | Under `bypassPermissions` nobody answers a dialog: what would ask for confirmation is denied, and the agent records it for the Owner instead of looking for another way round | [h1-bash-guard.sh][h1] · §13 |
 | **No LLM where a script will do** | Repository detection, gate checks, the board and evidence capture are scripts. Where a script can decide, no model does | [scripts][scripts] · §20 |
-| **Tested guardrails** | 1097 cases; every change to a guardrail ships with a test that fails without it | [Verification](#verification--evidence-not-promises) |
+| **Tested guardrails** | 1338 cases; every change to a guardrail ships with a test that fails without it | [Verification](#verification--evidence-not-promises) |
 
 ### Multi-agent orchestration
 
@@ -218,7 +218,7 @@ CLAUDE.md              # the CTO's constitution (a previous one is preserved as 
   skills/   (9)        # requirements-discovery · requirements-readiness · spec-task · evidence
                        # spec-sync · migration-safe · local-env · e2e-runner · design-system-check
                        # + sonar-gate (optional, --sonar on)
-  commands/ (12)       # /faber-init /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
+  commands/ (13)       # /faber-init /faber-bypass /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
                        # /faber-status /faber-resume /faber-approve /faber-develop /faber-validate /faber-pr
   hooks/    (H1–H8)    # guardrails parameterised by faber/config/faber.env
 faber/
@@ -236,14 +236,15 @@ faber/
 The factory's own rules are tested. After installing, in your repository:
 
 ```bash
-bash .claude/hooks/test-h1-h2.sh           # 804 cases: what the hooks deny, confirm, allow
+bash .claude/hooks/test-h1-h2.sh           # 982 cases: what the hooks deny, confirm, allow
 bash .claude/hooks/test-hooks-state.sh     # 97 cases: H2 on state.yaml, H4, H5, H6 and H8
 bash faber/scripts/test-gate-check.sh      # 115 cases: transitions blocked and released
 bash faber/scripts/test-single-pr.sh       # 60 cases: one PR per task, derived done, closing
+bash faber/scripts/test-autonomy.sh        # 62 cases: autonomy contract, G1 by contract
 python3 faber/scripts/test-requirements.py # 21 cases (requirements readiness)
 ```
 
-1097 cases (`faber/scripts/test-sonar-gate.sh` adds 22 with `--sonar on`). They
+1338 cases (`faber/scripts/test-sonar-gate.sh` adds 22 with `--sonar on`). They
 build throwaway sandboxes and never touch your repository.
 `/faber:doctor` runs them for you and reports what is missing.
 

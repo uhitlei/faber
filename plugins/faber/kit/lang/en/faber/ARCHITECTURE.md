@@ -25,7 +25,7 @@ Implemented with Claude Code's native mechanisms:
 - **1 orchestrator (the CTO)** = the main session, governed by `CLAUDE.md`.
 - **9 specialised subagents** (6 in the standard flow + 3 conditional), each with an isolated context, and tools and a model chosen by risk.
 - **9 skills** of operational knowledge (evidence, specs, migrations, the local environment, E2E, the design system, consolidation, discovery, readiness) + sonar-gate (optional module).
-- **12 commands** (`/faber-init`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
+- **13 commands** (`/faber-init`, `/faber-bypass`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
 - **8 deterministic hooks** that enforce the inviolable rules in code, parameterised by `faber/config/faber.env`.
 - **GitHub Issues (plus an optional Projects v2 board)** as visible tracking; **files versioned on the demand's branch** as the source of truth; **`@@FABER_SPECS_DIR@@/`** as the canonical destination.
 
@@ -306,6 +306,7 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 | Command | What it does |
 |---|---|
 | `/faber-init` | Bootstrap: reads `faber/bootstrap/CONTEXT.md` (the mode `install.sh` detected) and generates the specs, config and backlog |
+| `/faber-bypass [status\|off]` | Autonomous mode (§24): survey, contract and "go ahead" |
 | `/faber-discovery TASK-XXX <sources>` | Discovery on an existing demand; clarification, BRD/PRD and the handoff to the PO |
 | `/faber-task <description>` | The standard entry point: classifies, creates TASK-XXX (issue + branch + folder, in a worktree) and starts the flow |
 | `/faber-bug <description>` | A shortcut: requires a **reproduction** before the spec |
@@ -390,7 +391,7 @@ CLAUDE.md                      # The CTO's constitution (lean)
 ├── settings.json              # permissions + the hooks' registration
 ├── agents/                    # 9 subagents
 ├── skills/                    # 9 skills (+ optional sonar-gate)
-├── commands/                  # 12 commands
+├── commands/                  # 13 commands
 └── hooks/                     # H1–H8 + faber_config.py + test-h1-h2.sh
 faber/
 ├── ARCHITECTURE.md            # this document
@@ -433,7 +434,7 @@ transition). Template: `faber/templates/handoff.template.md`.
 
 | Gate | Name | Approver | Objective criterion |
 |---|---|---|---|
-| G1 | Ready for Development (DoR) | **Owner** | The DoR checklist at 100% |
+| G1 | Ready for Development (DoR) | **Owner** (or `contract`, §24) | The DoR checklist at 100% |
 | G2 | Technical consensus | CTO | No critical divergence; risks handled; ACs achievable; trade-offs recorded — or escalated; `not-applicable` in the fast lane (`lane.sh`) |
 | G3 | Developed | gate-check | Lint + build + test green (logs in `evidence/`); commits in the convention; the diff against the scope; `gate-set.sh` only records `approved` once `gate-check.sh TASK-XXX developed` passes; fast lane: the real size and paths (`lane.sh check`); it also runs `faber/scripts/diff-scan.sh` (again on `ready-for-pr`) and checks that the evidence matches the current code (`# tree:`); these are warnings until the slug enters `FABER_GUARDS_BLOCK` |
 | G4 | Code review | CTO | An opinion with no critical blocker; the corrections closed |
@@ -559,6 +560,35 @@ that already exists; it records the hash alongside the decision in CONTEXT.
 Brainstorm is one input into that flow. Spec Kit is a business projection; plans
 and tasks belong to the refinement when that workflow is in use. No tool is
 installed automatically.
+
+## 24. Autonomous mode (`/faber-bypass`)
+
+Bypass (§13) only removes the dialogs. The autonomous mode is something else:
+@@FABER_OWNER_NAME@@ decides everything up front, in a contract, and the CTO develops
+without asking.
+
+**Contract** (`faber/autonomy/contract.yaml`, committed): deliveries, screens, machine,
+tests, limits and `faber.env` adjustments. `autonomy.sh start` refuses an open question in
+the requirements, a stale seal, an undefined test, an unreachable environment, a trunk
+equal to the production branch, or production without a required PR on GitHub.
+
+**Activation** (`faber-autonomy.json`, in git's common directory): it covers every worktree
+on the machine; a fresh clone is not born autonomous. Only `autonomy.sh` writes it, and H1
+asks for confirmation on `start`. A changed contract or changed requirements stop counting
+until a new "go ahead". `autonomy.sh stop` is always free.
+
+**G1 by contract.** `gate-set.sh TASK-XXX G1 approved --by contract --delivery V1`. The
+script checks the contract, the requirements and that `spec.md` cites only REQs from the approved model, and stores `contract_hash` and `delivery`
+on the gate: the record never claims it was the Owner. After 2 review round trips, only the
+Owner. G6, G8 and `workflow-unlock.sh` stay human.
+
+**Machine.** With the mode on, H1 lets `ssh`, `scp`, `sftp`, `rsync` and remote Docker reach
+only the contract's alias; on a shared machine, erasing or writing only in the project's
+folder. It is a barrier against mistakes, not a sandbox (§13), and "this machine" has no
+isolation.
+
+**Evidence only grows.** With or without the mode, H1 and H2 deny deleting, moving or
+overwriting a log already recorded in `evidence/`.
 
 ---
 

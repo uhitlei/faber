@@ -820,6 +820,187 @@ FABER_GUARDS_BLOCK="" caso "variável de ambiente vazia não afrouxa a lista"  d
 caso "git commit -m x com a lista: pass"               pass h1 "$(jbash 'git commit -m x')"
 echo 'FABER_GUARDS_BLOCK=""' >> "$SB/faber/config/faber.env"
 
+echo "== Evidência só cresce (em qualquer modo) =="
+E1="faber/tasks/TASK-999/evidence"; mkdir -p "$SB/$E1" "$SB/faber/bootstrap/evidence"
+echo log > "$SB/$E1/01-test.log"; echo log > "$SB/faber/bootstrap/evidence/01-lint.log"; echo x > "$SB/novo.log"
+while IFS= read -r c; do caso "evidência: $c" deny h1 "$(jbash "$c")"; done <<EOF
+rm -f $E1/1[0-2]-*post-merge.log
+rm $E1/01-test.log
+cd $E1 && rm -f *.log
+cd faber/tasks && rm -rf TASK-999
+rm -rf faber/tasks/TASK-999/
+rm -rf faber/tasks/*
+rm -rf faber
+git rm -q $E1/01-test.log
+mv $E1/01-test.log /tmp/
+mv novo.log $E1/01-test.log
+echo x > $E1/01-test.log
+echo x >> $E1/01-test.log
+echo x | tee $E1/01-test.log
+cp novo.log $E1/01-test.log
+cp novo.log faber/bootstrap/evidence/01-lint.log
+sed -i s/1/0/ $E1/01-test.log
+truncate -s 0 $E1/01-test.log
+find $E1 -name '*.log' -delete
+find faber/tasks/TASK-999/evidence -type f -exec rm {} +
+ls $E1/*.log | xargs rm -f
+bash -c "rm -f $E1/01-test.log"
+flock /tmp/l rm $E1/01-test.log
+EOF
+while IFS= read -r c; do caso "evidência livre: $c" pass h1 "$(jbash "$c")"; done <<EOF
+cat $E1/01-test.log
+grep -c x $E1/01-test.log > /tmp/n.txt
+cp novo.log $E1/02-novo.log
+cp $E1/01-test.log /tmp/
+echo x > $E1/03-x.log
+mv novo.log $E1/
+git rm --cached $E1/01-test.log
+git add $E1 && git commit -m "rm evidence antiga"
+rm -rf dist evidence.tmp
+rm faber/bootstrap/rascunho.md
+faber/scripts/evidence.sh TASK-999 lint -- npm run lint
+EOF
+caso "H2: Write em evidência gravada"                  deny h2 "$(jedit "$E1/01-test.log")"
+caso "H2: evidência nova"                              pass h2 "$(jedit "$E1/09-nova.log")"
+
+echo "== Modo autônomo desligado: nada muda =="
+MODO="bypassPermissions"
+caso "ssh sem contrato"                                pass h1 "$(jbash 'ssh qualquer uptime')"
+caso "contrato em rascunho é editável"                 pass h2 "$(jedit 'faber/autonomy/contract.yaml')"
+caso "workflow-unlock segue ask"                       ask  h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-1 --by owner')"
+caso "autonomy.sh start: ask mesmo em bypass"          ask  h1 "$(jbash 'faber/scripts/autonomy.sh start --by owner')"
+caso "autonomy.sh start por bash -c"                   ask  h1 "$(jbash 'bash -c "faber/scripts/autonomy.sh start --by owner"')"
+caso "lib/autonomy.py start direto"                    ask  h1 "$(jbash 'python3 faber/scripts/lib/autonomy.py . start owner')"
+for a in check status stop; do caso "autonomy.sh $a livre" pass h1 "$(jbash "faber/scripts/autonomy.sh $a")"; done
+caso "commit que cita autonomy.sh start"               pass h1 "$(jbash 'git commit -m "docs: autonomy.sh start explicado"')"
+caso "gravar a ativação pelo shell"                    deny h1 "$(jbash 'echo {} > .git/faber-autonomy.json')"
+caso "gravar a ativação por python"                    deny h1 "$(jbash "python3 -c \"open('.git/faber-autonomy.json','w')\"")"
+caso "apagar a ativação à mão"                         deny h1 "$(jbash 'rm .git/faber-autonomy.json')"
+caso "gravar a ativação pelo Write"                    deny h2 "$(jedit '.git/faber-autonomy.json')"
+echo "== G1 por contrato: o script confere, o H1 não pergunta =="
+C='faber/scripts/gate-set.sh TASK-1 G1 approved --by contract --delivery V1'
+caso "G1 --by contract"                                pass h1 "$(jbash "$C")"
+caso "G1 --by contract e transição"                    pass h1 "$(jbash "$C && faber/scripts/transition.sh TASK-1 in-development")"
+caso "G1 --by owner segue ask"                         ask  h1 "$(jbash 'faber/scripts/gate-set.sh TASK-1 G1 approved --by owner')"
+caso "contrato junto com o do owner: ask"              ask  h1 "$(jbash "$C; faber/scripts/gate-set.sh TASK-2 G1 approved --by owner")"
+caso "--by repetido: ask"                              ask  h1 "$(jbash "$C --by owner")"
+caso "--by em variável: ask"                           ask  h1 "$(jbash 'B=contract; faber/scripts/gate-set.sh TASK-1 G1 approved --by $B')"
+caso "G6 --by contract segue ask"                      ask  h1 "$(jbash 'faber/scripts/gate-set.sh TASK-1 G6 approved --by contract')"
+
+liga() { printf '{"hash":"x","contract":{"environment":%s}}' "$1" > "$SB/.git/faber-autonomy.json"; }
+echo "== Modo ligado, máquina remota dedicada =="
+liga '{"kind":"remote","ssh_alias":"lab","workdir":"/srv/app","dedicated":true}'
+while IFS= read -r c; do caso "dedicada: $c" pass h1 "$(jbash "$c")"; done <<'EOF'
+ssh lab uptime
+ssh -o BatchMode=yes -p 2222 lab "cd /srv/app && docker compose up -d"
+ssh lab "rm -rf /srv/outra-coisa"
+ssh -tt lab
+ssh -L 3000:localhost:3000 -N lab
+scp a.txt lab:/srv/app/
+scp -r lab:/srv/app/log ./log
+rsync -avz -e ssh --exclude node_modules ./ lab:/srv/app/
+rsync -az -e "ssh -p 2222" ./ lab:/srv/app/
+rsync -a src/ dst/
+docker --context lab ps
+docker -H ssh://lab compose up -d
+DOCKER_HOST=ssh://lab docker ps
+docker compose up -d
+docker --context default ps
+docker context ls
+docker run -e X=1 -H nome imagem
+brew install ssh rsync
+git commit -m "docs: ssh prod não é usado"
+grep -rn ssh docs
+faber/scripts/evidence.sh TASK-1 smoke -- ssh lab uptime
+EOF
+while IFS= read -r c; do caso "outra máquina: $c" deny h1 "$(jbash "$c")"; done <<'EOF'
+ssh prod uptime
+ssh root@lab uptime
+ssh 10.0.0.5 "rm -rf /"
+ssh $H uptime
+ssh -l root lab uptime
+ssh -F /tmp/cfg lab uptime
+ssh -J prod lab uptime
+ssh -o HostName=prod lab uptime
+ssh -oProxyJump=prod lab uptime
+ssh -L 5432:banco-prod:5432 lab
+ssh -D 1080 lab
+ssh lab ssh prod uptime
+ssh lab "ssh prod uptime"
+/usr/bin/ssh prod uptime
+timeout 5 ssh prod uptime
+bash -c "ssh prod uptime"
+echo $(ssh prod uptime)
+cat hosts | xargs ssh
+cd /tmp && ssh prod uptime
+scp a.txt prod:/srv/
+scp prod:/etc/passwd lab:/srv/app/
+scp a.txt root@lab:/srv/app/
+rsync -az ./ prod:/srv/
+rsync -az -e "ssh -J prod" ./ lab:/srv/app/
+rsync -az ./ rsync://prod/mod
+sftp prod
+mosh lab
+ssh-copy-id lab
+docker --context prod ps
+docker --context=prod ps
+docker -H tcp://10.0.0.5:2375 ps
+docker -Htcp://10.0.0.5:2375 ps
+docker context use prod
+docker context create lab2 --docker host=ssh://prod
+DOCKER_HOST=ssh://prod docker ps
+export DOCKER_HOST=ssh://prod; docker ps
+faber/scripts/evidence.sh TASK-1 smoke -- ssh prod uptime
+echo 'ssh prod uptime' | bash
+echo "Host lab" >> ~/.ssh/config
+echo x > faber/autonomy/contract.yaml
+rm faber/autonomy/contract.yaml
+EOF
+caso "workflow-unlock com o modo ligado: deny"         deny h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-1 --by owner')"
+caso "H2: contrato ativo"                              deny h2 "$(jedit 'faber/autonomy/contract.yaml')"
+caso "H2: ~/.ssh/config"                               deny h2 "$(jedit '/Users/x/.ssh/config')"
+MODO=""
+caso "restrição vale fora do bypass"                   deny h1 "$(jbash 'ssh prod uptime')"
+caso "sessão em outra pasta, projeto ligado"           deny - "$(cd / && CLAUDE_PROJECT_DIR="$SB" res h1 '{"tool_name":"Bash","tool_input":{"command":"ssh prod uptime"},"cwd":"/"}')"
+echo "== Modo ligado, máquina compartilhada =="
+MODO="bypassPermissions"
+liga '{"kind":"remote","ssh_alias":"lab","workdir":"/srv/app","dedicated":false}'
+while IFS= read -r c; do caso "compartilhada: $c" pass h1 "$(jbash "$c")"; done <<'EOF'
+ssh lab uptime
+ssh lab "cd /srv/app && rm -rf dist && docker compose down -v"
+ssh lab rm -rf /srv/app/dist
+ssh lab "cat /var/log/syslog | tail"
+scp a.txt lab:/srv/app/
+scp lab:/var/log/x.log .
+docker --context lab compose up -d
+EOF
+while IFS= read -r c; do caso "compartilhada, fora do projeto: $c" deny h1 "$(jbash "$c")"; done <<'EOF'
+ssh lab "rm -rf /"
+ssh lab rm -rf /srv/outro
+ssh lab "cd /srv/app && rm -rf ../outro"
+ssh lab "rm -rf dist"
+ssh lab "cd /srv/app; rm -rf $HOME/x"
+ssh lab "sudo rm -rf /srv/app"
+ssh lab "sudo systemctl stop nginx"
+ssh lab "echo x > /etc/hosts"
+ssh lab "find / -name '*.log' -delete"
+ssh lab "docker system prune -af"
+ssh lab "docker rm -f banco-do-vizinho"
+ssh lab "docker compose down -v"
+ssh lab "bash -c 'rm -rf /srv/outro'"
+scp a.txt lab:/etc/
+rsync -az --delete ./ lab:/srv/
+docker --context lab rm -f x
+docker --context lab system prune
+EOF
+echo "== Modo ligado, só esta máquina =="
+liga '{"kind":"this-machine","dedicated":false}'
+caso "esta máquina: ssh nenhum"                        deny h1 "$(jbash 'ssh lab uptime')"
+caso "esta máquina: docker local"                      pass h1 "$(jbash 'docker compose up -d')"
+echo 'quebrado' > "$SB/.git/faber-autonomy.json"
+caso "registro ilegível falha fechado"                 deny h1 "$(jbash 'ssh lab uptime')"
+rm -f "$SB/.git/faber-autonomy.json"; MODO=""
+
 echo "== H1 — comando longo decide sem estourar o tempo do hook =="
 LONGO=$(python3 -c 'print("git commit -m x; " * 2000 + "git push --all")')
 T0=$SECONDS

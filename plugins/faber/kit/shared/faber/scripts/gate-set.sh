@@ -4,10 +4,12 @@
 # ARQUITETURA §18. A validade fina (aprovador por gate, evidência de G3/G5)
 # é imposta pelo gate-check.sh na transição; aqui vai a defesa de primeira
 # linha: gates humanos (G1/G6/G8) só aceitam --by <owner> (_schema.owner) e
-# G3 approved só com o gate-check de developed liberado.
+# G3 approved só com o gate-check de developed liberado. Exceção única: G1 com
+# --by contract --delivery <entrega>, se o contrato de autonomia (§24) está ativo e
+# intacto nesta árvore (lib/autonomy.py); o gate guarda o hash do contrato.
 #
 # Uso: gate-set.sh <TASK-XXX> <G1..G9> <pending|approved|rejected|not-applicable>
-#                  --by <aprovador> [--evidence <path|url>] [--note "..."]
+#                  --by <aprovador> [--evidence <path|url>] [--note "..."] [--delivery <entrega>]
 # Exit: 0 ok · 1 uso/validação · 2 falha git.
 # =============================================================================
 set -u
@@ -24,15 +26,16 @@ TEMPLATE="$DIR/../templates/state.template.yaml"
 BOARD="$DIR/board.sh"
 TASKS="$DIR/../tasks"
 
-uso() { echo "uso: gate-set.sh <TASK-XXX> <G1..G9> <pending|approved|rejected|not-applicable> --by <aprovador> [--evidence x] [--note \"...\"]"; exit 1; }
+uso() { echo "uso: gate-set.sh <TASK-XXX> <G1..G9> <pending|approved|rejected|not-applicable> --by <aprovador> [--evidence x] [--note \"...\"] [--delivery V1]"; exit 1; }
 [ $# -ge 3 ] || uso
 TASK="$1"; GATE="$2"; STATUS="$3"; shift 3
-POR=""; EVIDENCIA=""; OBS=""
+POR=""; EVIDENCIA=""; OBS=""; ENTREGA=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --by)       POR="${2:?}"; shift 2 ;;
     --evidence) EVIDENCIA="${2:?}"; shift 2 ;;
     --note)       OBS="${2:?}"; shift 2 ;;
+    --delivery)   ENTREGA="${2:?}"; shift 2 ;;
     *) uso ;;
   esac
 done
@@ -55,7 +58,7 @@ STATE="$TASKS/$TASK/state.yaml"
 [ -f "$STATE" ] || { echo "ERRO: $STATE não existe"; exit 1; }
 N="${TASK##TASK-}"
 
-python3 - "$TEMPLATE" "$STATE" "$GATE" "$STATUS" "$POR" "$EVIDENCIA" "$OBS" "$DIR" <<'PY' || exit 1
+python3 - "$TEMPLATE" "$STATE" "$GATE" "$STATUS" "$POR" "$EVIDENCIA" "$OBS" "$DIR" "$ENTREGA" <<'PY' || exit 1
 import os, sys, yaml
 from datetime import datetime
 schema = yaml.safe_load(open(sys.argv[1]))["_schema"]
@@ -65,12 +68,24 @@ if gate not in schema["gates"]:
     print(f"ERRO: gate '{gate}' inválido ({schema['gates']})"); sys.exit(1)
 if status not in schema["gate_status"]:
     print(f"ERRO: status '{status}' inválido ({schema['gate_status']})"); sys.exit(1)
-if gate in schema["human_gates"] and status == "approved" and por != owner:
+contrato = por == "contract" and por != owner
+if contrato and (gate, status) != ("G1", "approved"):
+    print("ERRO: o contrato de autonomia só aprova o G1 (§24)"); sys.exit(1)
+if gate in schema["human_gates"] and status == "approved" and por != owner and not contrato:
     print(f"ERRO: {gate} é gate humano — só '{owner}' aprova (§15), não '{por}'"); sys.exit(1)
 d = yaml.safe_load(open(sys.argv[2]))
 g = d["gates"][gate]
 if gate == "G1":
     from pathlib import Path
+    for k in ("contract_hash", "delivery"):
+        g.pop(k, None)
+    if contrato:
+        try:
+            sys.path.insert(0, str(Path(sys.argv[8]) / "lib"))
+            from autonomy import approve_g1
+            g.update(approve_g1(Path(sys.argv[8]).parents[1], d, sys.argv[9], os.path.dirname(os.path.abspath(sys.argv[2]))))
+        except Exception as exc:
+            print(f"ERRO: G1 por contrato: {exc}"); sys.exit(1)
     folder = Path(sys.argv[2]).parent
     cfg = d.get("discovery")
     if cfg is not None and (not isinstance(cfg, dict) or type(cfg.get("required")) is not bool):

@@ -75,6 +75,8 @@ Read from `faber/config/faber.env` at the start of every command:
 
 **Bypass session** (`bypassPermissions`, with `FABER_BYPASS=on`): the hooks open no confirmation dialogs — only recording G1/G6/G8 still asks the Owner. A deny marked "(modo bypass)" is not an error to route around: record the blocked change as a pending item for the Owner, hand it over in the next gate's batch and carry on with the rest. Never look for another path to the same effect.
 
+**Autonomous mode** (`/faber-bypass`, ARCHITECTURE §24): with `faber/scripts/autonomy.sh status` at `AUTONOMY=on`, ask no questions and do not end the turn before G6 (or `blocked`); G1 is recorded `--by contract --delivery <delivery>`, and a doubt the contract does not answer blocks the demand, not the queue. G6 and G8 stay with the Owner.
+
 In both modes the human gates stay human — they are never skipped and never self-approved. `/faber-incident`, `/faber-validate` and `/faber-pr` always stop where the gate is human.
 
 ### How to talk to the Owner

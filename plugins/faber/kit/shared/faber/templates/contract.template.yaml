@@ -1,0 +1,31 @@
+# Contrato de autonomia / autonomy contract (ARQUITETURA/ARCHITECTURE §24).
+# /faber-bypass copia para faber/autonomy/contract.yaml e preenche com o que o Owner
+# respondeu. `faber/scripts/autonomy.sh check` lista o que falta; nenhum {{...}} sobra.
+version: 1
+scope:
+  requirements_hash: "{{selo}}"     # o autonomy.sh check imprime o selo atual
+  deliveries: [V1]                  # V1 = MVP
+  out_of_scope: []
+screens: "{{provided}}"             # provided | free (o Faber decide) | none (sem interface)
+owner_login: "{{login-no-github}}"
+merge:
+  into: "@@FABER_TRUNK@@"           # nunca a branch de produção
+  trunk_deploys_to: none            # none | staging (produção: o modo não liga)
+environment:
+  kind: "{{this-machine}}"          # this-machine | remote
+  # ssh_alias: lab                  # só em remote: alias do ~/.ssh/config, nunca IP ou chave
+  # workdir: /srv/projeto           # só em remote: pasta absoluta do projeto
+  dedicated: false                  # true só se o Owner confirmou que não há mais nada na máquina
+  validate_at: "{{http://localhost:3000}}"   # como o Owner abre a homologação
+services: []                        # - {name: Pagamento, secrets: [PAY_API_KEY]}  (só o NOME do segredo)
+tests:                              # required | na (na exige reason)
+  unit: {status: required}
+  e2e: {status: "{{required}}"}
+  load: {status: "{{required}}", target: "{{p95 < 500 ms com 50 usuários}}"}
+  security: {status: required}
+  database: {status: "{{required}}"}
+  connection: {status: "{{required}}"}
+limits:
+  max_failures_in_a_row: 3
+  spike_timebox_minutes: 60
+config: {}                          # ajustes do faber.env aplicados no "pode ir": FABER_CMD_TEST: "npm test"

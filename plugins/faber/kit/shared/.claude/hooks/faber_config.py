@@ -146,6 +146,40 @@ def em_bypass(data, cfg):
         and ligado(cfg, "FABER_BYPASS")
 
 
+# Contrato de autonomia ativo (faber/scripts/autonomy.sh start): o registro fica no
+# diretório comum do git e traz a cópia do contrato que o Owner aprovou.
+AUTONOMIA = "faber-autonomy.json"
+CONTRATO = re.compile(r"(^|/)faber/autonomy/contract\.yaml$", re.I)
+# evidência da demanda ou do bootstrap: a pasta e o que há nela
+EVIDENCIA = re.compile(r"(^|/)faber/(tasks/[^/]+|bootstrap)/evidence(/|$)", re.I)
+
+
+def autonomia(cwd):
+    """O registro de ativação, ou None. Procura também no projeto da sessão e no do
+    próprio hook: um `cd /tmp` não desliga as restrições do modo."""
+    for d in dict.fromkeys((cwd, os.environ.get("CLAUDE_PROJECT_DIR"), os.path.dirname(os.path.abspath(__file__)))):
+        if not d or not os.path.isdir(d):
+            continue
+        try:
+            r = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=d,
+                               capture_output=True, text=True, timeout=5)
+            p = os.path.join(d, r.stdout.strip(), AUTONOMIA)
+            if r.returncode or not os.path.isfile(p):
+                continue
+        except Exception:
+            continue
+        try:
+            with open(p, encoding="utf-8") as fh:
+                rec = json.load(fh)
+            if isinstance(rec["contract"]["environment"], dict):
+                return rec
+        except Exception:
+            pass
+        # ligado mas ilegível: falha fechada, sem máquina remota liberada
+        return {"contract": {"environment": {"kind": "this-machine"}}}
+    return None
+
+
 def branches_protegidas(cfg):
     """Trunk e main, nas variantes de caixa mais comuns."""
     nomes = set()

@@ -118,7 +118,7 @@ jobs:
       - name: the installed factory must be complete
         working-directory: /tmp/target
         run: |
-          test "$(ls .claude/commands/faber-*.md | wc -l)" -eq 12
+          test "$(ls .claude/commands/faber-*.md | wc -l)" -eq 13
           test "$(ls .claude/agents/*.md      | wc -l)" -eq 9
           test "$(ls -d .claude/skills/*/     | wc -l)" -eq 9
           # optional modules stay out without --sonar/--dashboard on; the monitor is gone

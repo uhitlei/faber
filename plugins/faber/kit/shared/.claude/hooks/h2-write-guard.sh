@@ -17,6 +17,9 @@
 #       ask com lint-config em FABER_GUARDS_BLOCK (em bypass, deny).
 # Ask:  .claude/settings.json, .claude/hooks/* e faber/config/faber.env —
 #       os guarda-vidas da própria fábrica; edição só com confirmação do Owner.
+# Deny: arquivo que já existe em evidence/ (evidência só cresce; criar é livre) e o
+#       registro de ativação do modo autônomo (.git/faber-autonomy.json). Com o modo
+#       ligado, também o contrato (faber/autonomy/contract.yaml) e ~/.ssh/ (§24).
 # Modo bypass (sessão em bypassPermissions + FABER_BYPASS=on): nenhum ask —
 #       ninguém está na tela para confirmar. Workflow sem workflow_unlock e
 #       guarda-vidas da fábrica viram DENY (o agente registra a pendência para
@@ -185,6 +188,18 @@ if base.lower() == "state.yaml" and "/faber/tasks/" in path.lower():
         if mudou:
             deny(f"H2: edição direta do state.yaml mudaria {', '.join(mudou)} — à mão "
                  f"só mudam {', '.join(STATE_EDITAVEIS)}. " + SCRIPTS)
+
+# 2c. Evidência só cresce; ativação e contrato do modo autônomo (§24)
+if fc:
+    posix = path.replace(os.sep, "/")
+    if fc.EVIDENCIA.search(posix) and os.path.exists(path):
+        deny(f"H2: '{rel}' é evidência já gravada — não se edita nem se troca, mesmo a que falhou. "
+             "Rode de novo pelo faber/scripts/evidence.sh: ele cria o próximo número.")
+    if base == fc.AUTONOMIA:
+        deny("H2: a ativação do modo autônomo só muda por faber/scripts/autonomy.sh (§24).")
+    if (fc.CONTRATO.search(posix) or "/.ssh/" in posix) and fc.autonomia(cwd):
+        deny(f"H2: com o modo autônomo ligado, o contrato e o ~/.ssh não mudam — peça a {OWNER_NOME} "
+             "a revisão (faber/scripts/autonomy.sh stop, ajuste e novo \"pode ir\").")
 
 # 3. Workflows do CI — auto-unlock via state.yaml, senão ask
 if rel.startswith(".github/workflows/") or "/.github/workflows/" in path:
