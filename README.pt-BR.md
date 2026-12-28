@@ -13,7 +13,7 @@ Nove subagentes especializados, treze comandos, nove skills e oito hooks
 determinísticos que impõem as regras **por código, não por prompt**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/testes-1338%20casos-black.svg)](#verificação--evidência-não-promessa)
+[![Tests](https://img.shields.io/badge/testes-1337%20casos-black.svg)](#verificação--evidência-não-promessa)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Instalar](#instalação) · [Como funciona](#como-funciona) · [Princípios](#princípios-de-engenharia) · [O que é instalado](#o-que-é-instalado) · [English](README.md)
@@ -136,7 +136,7 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 | **Níveis de autonomia** | Toda ação é autônoma, pede confirmação do Owner a cada execução, ou é proibida | [CLAUDE.md][claude-pt] §2 · §19 |
 | **Fail-closed sem supervisão** | Em `bypassPermissions` ninguém responde a um diálogo: o que pediria confirmação vira bloqueio, e o agente registra a pendência em vez de procurar outro caminho | [h1-bash-guard.sh][h1] · §13 |
 | **Mecânica sem LLM** | Detecção do repositório, gate-check, board e gravação de evidência são scripts. Onde um script resolve, nenhum modelo decide | [scripts][scripts] · §20 |
-| **Guardrails testados** | 1338 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
+| **Guardrails testados** | 1337 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
 
 ### Orquestração multiagente
 
@@ -242,7 +242,7 @@ bash faber/scripts/test-autonomy.sh        # 62 casos: contrato de autonomia, G1
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-1338 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
+1337 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
 criam sandboxes descartáveis e nunca tocam no seu repositório. O `/faber:doctor` roda essas suítes por você e reporta o que falta.
 
 ## Idioma
