@@ -215,20 +215,9 @@ def run(*args, timeout=30):
         return 127, "", str(exc)
 
 
-def protected_main(repo, main):
-    """A branch de produção só recebe PR: ruleset ou proteção clássica."""
-    rc, out, _ = run("gh", "api", f"repos/{repo}/rules/branches/{main}")
-    try:
-        if rc == 0 and any(r.get("type") == "pull_request" for r in json.loads(out)):
-            return True
-        rc, out, _ = run("gh", "api", f"repos/{repo}/branches/{main}/protection")
-        return rc == 0 and bool(json.loads(out).get("required_pull_request_reviews"))
-    except (ValueError, AttributeError, TypeError):
-        return False
-
-
 def surroundings(c, env):
-    """O que só se sabe olhando: configuração, GitHub e a máquina."""
+    """O que só se sabe olhando: configuração e a máquina. A main sem proteção no GitHub não
+    impede: quem a barra é o H1, em qualquer modo."""
     out = []
     if env["FABER_TRUNK"] == env["FABER_MAIN"]:
         out.append("FABER_TRUNK e FABER_MAIN são a mesma branch: o merge automático cairia em produção")
@@ -238,8 +227,6 @@ def surroundings(c, env):
         out.append("FABER_INTERACTION=step-by-step para a cada passo; o modo exige gates")
     if env["FABER_GH"] != "on":
         out.append("FABER_GH=off: a fila e o merge do modo dependem do GitHub")
-    elif not env.get("REPO") or not protected_main(env["REPO"], env["FABER_MAIN"]):
-        out.append(f"{env['FABER_MAIN']} sem proteção confirmada no GitHub: exija PR para ela (ruleset ou branch protection)")
     e = c.get("environment")
     if isinstance(e, dict) and e.get("kind") == "remote":
         w = shlex.quote(e["workdir"])
@@ -345,7 +332,7 @@ def status(root):
 
 def main(argv):
     env = {k: os.environ.get(k, "") for k in ("FABER_OWNER", "FABER_TRUNK", "FABER_MAIN", "FABER_BYPASS",
-                                              "FABER_INTERACTION", "FABER_GH", "REPO")}
+                                              "FABER_INTERACTION", "FABER_GH")}
     root, acao = Path(argv[0]), argv[1]
     try:
         if acao == "check":

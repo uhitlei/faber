@@ -26,6 +26,4 @@ case "$ACAO" in
   *) uso ;;
 esac
 export FABER_OWNER FABER_TRUNK FABER_MAIN FABER_BYPASS FABER_INTERACTION FABER_GH
-REPO=$(faber_gh_repo) || REPO=""
-export REPO
 exec python3 "$DIR/lib/autonomy.py" "$FABER_ROOT" "$ACAO" "$POR"

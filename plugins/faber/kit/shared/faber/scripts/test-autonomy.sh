@@ -27,20 +27,10 @@ FABER_GH="on"
 FABER_GH_REPO="acme/demo"
 FABER_CMD_TEST="npm test -- --run"   # testes
 E
-# gh: $SB/protecao diz o que a main exige; ssh: só o alias lab responde
-cat > "$SB/bin/gh" <<E
-#!/bin/bash
-p=\$(cat "$SB/protecao")
-case "\$2:\$p" in
-  repos/acme/demo/rules/branches/main:regra) echo '[{"type":"pull_request"}]' ;;
-  repos/acme/demo/rules/branches/main:*) echo '[{"type":"deletion"}]' ;;
-  repos/acme/demo/branches/main/protection:classica) echo '{"required_pull_request_reviews":{"required_approving_review_count":1}}' ;;
-  *) echo 'Not Found' >&2; exit 1 ;;
-esac
-E
+# gh: falha sempre (o modo não depende dele para ligar); ssh: só o alias lab responde
+printf '#!/bin/bash\nexit 1\n' > "$SB/bin/gh"
 printf '#!/bin/bash\necho "$*" >> "%s/ssh.log"\ncase "$*" in *" lab "*) exit 0 ;; *) echo "sem rota" >&2; exit 255 ;; esac\n' "$SB" > "$SB/bin/ssh"
 chmod +x "$SB/bin/gh" "$SB/bin/ssh"; export PATH="$SB/bin:$PATH"
-echo regra > "$SB/protecao"
 
 # pacote de requisitos completo e selado
 python3 - <<'PY'
@@ -125,8 +115,7 @@ contrato
 com_env "passo a passo" "step-by-step" 'FABER_INTERACTION="step-by-step"'
 com_env "sem GitHub" "FABER_GH=off" 'FABER_GH="off"'
 com_env "trunk = main" "mesma branch" 'FABER_MAIN="develop"'
-echo nenhuma > "$SB/protecao"; t "recusa: main sem proteção" 1 "sem proteção" "$A" check
-echo classica > "$SB/protecao"; t "proteção clássica também vale" 0 "OK:" "$A" check
+t "main sem proteção no GitHub não impede" 0 "OK:" "$A" check
 M=faber/bootstrap/requirements/model.yaml; cp "$M" "$SB/model"
 sed 's/^questions: .*/questions: [{id: Q-1, statement: "Cor do botão?", severity: low, status: open}]/' "$SB/model" > "$M"
 t "recusa: pergunta aberta, mesmo de baixa prioridade" 1 "Q-1 em aberto" "$A" check

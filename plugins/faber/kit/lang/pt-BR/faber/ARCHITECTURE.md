@@ -508,8 +508,9 @@ decide tudo antes, num contrato, e o CTO desenvolve sem perguntar.
 
 **Contrato** (`faber/autonomy/contract.yaml`, commitado): entregas, telas, máquina,
 testes, limites e ajustes do `faber.env`. O `autonomy.sh start` recusa pergunta aberta
-nos requisitos, selo velho, teste sem definição, ambiente inacessível, trunk igual à
-branch de produção ou produção sem exigência de PR no GitHub.
+nos requisitos, selo velho, teste sem definição, ambiente inacessível ou trunk
+igual à branch de produção. O código do modo só vai para o trunk; a branch de produção é
+barrada pelo H1, com ou sem proteção no GitHub.
 
 **Ativação** (`faber-autonomy.json`, no diretório comum do git): vale para todos os
 worktrees da máquina; um clone novo não nasce autônomo. Só o `autonomy.sh` a grava, e o

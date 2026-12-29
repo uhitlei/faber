@@ -569,8 +569,9 @@ without asking.
 
 **Contract** (`faber/autonomy/contract.yaml`, committed): deliveries, screens, machine,
 tests, limits and `faber.env` adjustments. `autonomy.sh start` refuses an open question in
-the requirements, a stale seal, an undefined test, an unreachable environment, a trunk
-equal to the production branch, or production without a required PR on GitHub.
+the requirements, a stale seal, an undefined test, an unreachable environment or a trunk
+equal to the production branch. The mode's code only goes to the trunk; H1 blocks the
+production branch, with or without protection on GitHub.
 
 **Activation** (`faber-autonomy.json`, in git's common directory): it covers every worktree
 on the machine; a fresh clone is not born autonomous. Only `autonomy.sh` writes it, and H1

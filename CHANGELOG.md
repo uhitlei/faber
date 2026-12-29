@@ -15,8 +15,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `faber/scripts/autonomy.sh check|start|stop|status`: `start` is the Owner's "go
   ahead" (H1 always asks) and refuses an open question of any severity, a stale
   requirements seal, a test type neither required nor waived with a reason, an
-  unreachable machine, a trunk equal to the production branch, or a production
-  branch with no required PR on GitHub. With the mode on, G1 can be recorded
+  unreachable machine or a trunk equal to the production branch. The mode never
+  sends code to the production branch: H1 denies every push or merge to it, with
+  or without branch protection on GitHub. With the mode on, G1 can be recorded
   `--by contract --delivery <delivery>`; the gate stores the contract's hash. A
   changed contract or changed requirements stop counting. G6, G8 and
   `workflow-unlock.sh` still belong to the Owner.
@@ -331,8 +332,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `gate-check.sh TASK-XXX developed` passes; it prints the BLOQUEIO lines.
 - The H2 deny message names `faber/scripts/lane.sh (lane, lane_size)`
   among the scripts that write `state.yaml`.
-- Test counts: hooks 982 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
-  gate-check 115, single-pr 60, autonomy 62, requirements 21 (1337 in the
+- Test counts: hooks 991 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
+  gate-check 115, single-pr 60, autonomy 61, requirements 21 (1345 in the
   installed suites; Sonar adds 22 with `--sonar on`), plus 300 in the
   end-to-end test.
 - **G3 matches a log by its exact slug or `<label>-`.** `NN-test.log`,
