@@ -170,8 +170,9 @@ limits:
 **Ativação.** `faber/scripts/autonomy.sh start` valida o contrato e o ativa. O H1
 responde `ask` para esse comando, e essa confirmação é o "pode ir": o último diálogo
 de hook do modo. O script recusa se houver pergunta aberta, completude abaixo de 95,
-teste sem definição, ambiente inacessível, `FABER_TRUNK` igual a `FABER_MAIN` ou
-`main` sem proteção no GitHub.
+teste sem definição, ambiente inacessível ou `FABER_TRUNK` igual a `FABER_MAIN`.
+Proteção da `main` no GitHub não é exigida: o modo só manda código para a `develop`, e
+o H1 nega qualquer push ou merge na `main`.
 
 **Onde fica.** O contrato é commitado; o registro de ativação (hash, data, quem) fica
 no diretório comum do git. Vale para todos os worktrees da máquina, e um clone novo

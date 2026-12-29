@@ -956,6 +956,17 @@ echo "Host lab" >> ~/.ssh/config
 echo x > faber/autonomy/contract.yaml
 rm faber/autonomy/contract.yaml
 EOF
+while IFS= read -r c; do caso "main barrada com o modo ligado: $c" deny h1 "$(jbash "$c")"; done <<'EOF'
+git push origin main
+git push origin HEAD:main
+git push origin develop:main
+git push --force origin feature/TASK-1:refs/heads/main
+git push --all origin
+git checkout main && git merge develop
+gh pr merge 12 --squash
+gh api -X PUT repos/o/r/pulls/5/merge
+gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc
+EOF
 caso "workflow-unlock com o modo ligado: deny"         deny h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-1 --by owner')"
 caso "H2: contrato ativo"                              deny h2 "$(jedit 'faber/autonomy/contract.yaml')"
 caso "H2: ~/.ssh/config"                               deny h2 "$(jedit '/Users/x/.ssh/config')"

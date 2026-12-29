@@ -149,11 +149,11 @@ O que aterrissa no seu repositório está listado no
 
 ```bash
 cd /caminho/do/seu/repo
-bash .claude/hooks/test-h1-h2.sh           # 982 casos: o que os hooks negam, confirmam e liberam
+bash .claude/hooks/test-h1-h2.sh           # 991 casos: o que os hooks negam, confirmam e liberam
 bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5, H6 e H8
 bash faber/scripts/test-gate-check.sh      # 115 casos: transições liberadas e bloqueadas
 bash faber/scripts/test-single-pr.sh       # 60 casos: uma PR por demanda, done derivado, fechamento
-bash faber/scripts/test-autonomy.sh        # 62 casos: contrato de autonomia, G1 por contrato
+bash faber/scripts/test-autonomy.sh        # 61 casos: contrato de autonomia, G1 por contrato
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
