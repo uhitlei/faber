@@ -137,7 +137,7 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
      → G7 → descrição consolidada (o quê/por quê/como testar/risco/rollback/
      documentação) → open-pr.sh: pr-open publicado e só então a PR única
                     ▼
-   ══ GATE G8 · MERGE ══ (SEMPRE o OWNER, no GitHub; merge commit)
+   ══ GATE G8 · MERGE ══ (o OWNER, no GitHub; merge commit. Por contrato: §24)
                     ▼
      done DERIVADO (o pr-open chega ao trunk pelo merge) → /faber-approve G8
      → close-task.sh: G8/G9 na issue, issue fechada, board, worktree.sh clean
@@ -398,7 +398,7 @@ suggested_next_action: "code-review"
 | G5 | Validação técnica | CTO | E2E verde **quando `ui_impact: true`** (5 condições no log) + ACs + banco (se aplicável) + análise estática sem Critical/High **novo** (Medium/Low registrados; exceção só documentada) |
 | G6 | Minha Avaliação | **Owner** | Ambiente validado pelo Owner ("TASK-XXX validada") |
 | G7 | Ready for PR | CTO | Gates anteriores OK; branch atualizada com o trunk; specs consolidadas na própria branch (ou `doc_sync: not-applicable` com motivo); descrição consolidada com seção "Documentação" |
-| G8 | Merge | **Owner** | Manual, no GitHub (merge commit); registrado na issue pelo `close-task.sh` |
+| G8 | Merge | **Owner** (no trunk, ou o contrato: §24) | Manual, no GitHub (merge commit); registrado na issue pelo `close-task.sh` |
 | G9 | Done | CTO | `done` derivado (§6.3); comentário G8/G9 na issue + issue fechada + branch apagada (`close-task.sh`) |
 
 **DoR (G1):** spec no nível do template do tipo · ACs testáveis · cenários definidos · decisões de design (se aplicável) · refinamento com consenso ou trade-offs · riscos/dependências · tarefas DevSecOps · `ui_impact` declarado · zero dúvida crítica aberta.
@@ -519,8 +519,21 @@ novo "pode ir". `autonomy.sh stop` é sempre livre.
 
 **G1 por contrato.** `gate-set.sh TASK-XXX G1 approved --by contract --delivery V1`. O
 script confere contrato, requisitos e se a `spec.md` cita só REQ do modelo aprovado, e grava `contract_hash` e `delivery` no gate: o
-registro nunca diz que foi o Owner. Depois de 2 voltas da revisão, só o Owner. G6, G8 e
+registro nunca diz que foi o Owner. Depois de 2 voltas da revisão, só o Owner. G6 e
 `workflow-unlock.sh` continuam humanos.
+
+**Merge no trunk por contrato.** Só com `merge.automatic: true` no contrato, e só pelo
+`faber/scripts/merge-pr.sh TASK-XXX`; `gh pr merge` segue negado, e a branch de produção
+nunca é aceita. O script confere, no commit exato da PR: G1 a G7 e `pr-open`, CI verde
+(projeto sem CI: os logs `lint/build/test-post-merge` daquele código), branch em dia com o
+trunk, migration com rollback e diff fora de `.github/`, `.claude/` e `faber/` (menos a
+pasta da demanda). Falhou um item, a PR fica para o Owner. Exit 3 = ainda não dá para
+decidir (CI rodando): reexecute.
+
+**Volta.** Antes do merge ele publica a tag `faber/before-TASK-XXX` no trunk.
+`merge-pr.sh TASK-XXX --undo --reason "..."` abre uma PR que desfaz só aquela demanda; o
+trunk nunca é reescrito, o que entrou depois fica, e o merge dessa PR é do Owner. O banco
+não volta com o revert: aplique o rollback da migration.
 
 **Máquina.** Com o modo ligado, o H1 só deixa `ssh`, `scp`, `sftp`, `rsync` e Docker
 remoto irem ao alias do contrato; em máquina compartilhada, apagar ou gravar só na pasta

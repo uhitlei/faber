@@ -223,7 +223,8 @@ def nega_branch_atual(acao, d):
 def nega_pr_merge():
     decide("deny",
            f"H1: merge de PR é exclusivo de {OWNER_NOME}, manualmente no GitHub "
-           "(gate G8) — nunca via gh pr merge (§19).")
+           "(gate G8) — nunca via gh pr merge (§19). Com contrato de autonomia que o autorize, "
+           "o caminho é faber/scripts/merge-pr.sh TASK-XXX, só para o trunk (§24).")
 
 
 def nega_api(texto, escrita):
