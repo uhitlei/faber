@@ -1,6 +1,6 @@
 # Fábrica de Software com Agentes — @@FABER_PROJECT@@
 
-> **Versão do kit:** 2.1.0 · Arquitetura de referência portátil, derivada de uma
+> **Versão do kit:** 2.2.0 · Arquitetura de referência portátil, derivada de uma
 > fábrica operada em produção e generalizada.
 > **Configuração deste projeto:** `faber/config/faber.env`. Aprovador humano:
 > **@@FABER_OWNER_NAME@@** (`@@FABER_OWNER@@`). Trunk: `@@FABER_TRUNK@@` ·
@@ -554,4 +554,4 @@ log já gravado em `evidence/`.
 
 > `- <data> · <origem> — <mudança>`, mais recente no topo.
 
-- {{AAAA-MM-DD}} · bootstrap — instalação do kit v2.1.0 neste projeto (`/faber-init` preenche §2).
+- {{AAAA-MM-DD}} · bootstrap — instalação do kit v2.2.0 neste projeto (`/faber-init` preenche §2).

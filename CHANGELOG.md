@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.2.0] — frontend agent, design review and automatic merge by contract
+
 ### Added
 - **`frontend-developer` agent (Opus).** Builds the interface from `design.md`, after
   the `senior-developer` when there is backend work, and looks at the rendered screen
@@ -37,6 +39,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - **The designer's review never ran.** `product-designer` Mode 2 existed, but no command
   called it. `/faber-develop` now runs it in G5 when the `frontend-developer` worked on
   the task, and `rejected` makes G5 red.
+- **The presentation was out of date.** Both decks, the two flow animations and their
+  recordings now show the ten agents, the interface step, the designer in validation, the
+  thirteen commands, the eight hooks and the current test counts.
 
 **Upgrading.** A contract approved in 2.1.0 has no `merge.automatic` and keeps the merge
 with the Owner. To turn it on, add the key and give a new "go ahead" (`/faber-bypass`).

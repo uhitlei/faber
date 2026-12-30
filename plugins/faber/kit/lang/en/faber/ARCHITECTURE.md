@@ -1,6 +1,6 @@
 # Faber — a software factory with agents · @@FABER_PROJECT@@
 
-> **Kit version:** 2.1.0 · A portable reference architecture, derived from a
+> **Kit version:** 2.2.0 · A portable reference architecture, derived from a
 > factory operated in production and generalised.
 > **This project's configuration:** `faber/config/faber.env`. Human approver:
 > **@@FABER_OWNER_NAME@@** (`@@FABER_OWNER@@`). Trunk: `@@FABER_TRUNK@@` ·
@@ -615,4 +615,4 @@ overwriting a log already recorded in `evidence/`.
 
 > `- <date> · <origin> — <change>`, newest at the top.
 
-- {{YYYY-MM-DD}} · bootstrap — the kit v2.1.0 installed in this project (`/faber-init` fills in §2).
+- {{YYYY-MM-DD}} · bootstrap — the kit v2.2.0 installed in this project (`/faber-init` fills in §2).

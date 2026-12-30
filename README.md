@@ -13,7 +13,7 @@ Ten specialised subagents, thirteen commands, ten skills and eight deterministic
 hooks that enforce the rules **in code, not in prompts**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1376%20cases-black.svg)](#verification--evidence-not-promises)
+[![Tests](https://img.shields.io/badge/tests-1411%20cases-black.svg)](#verification--evidence-not-promises)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Install](#install) · [How it works](#how-it-works) · [Principles](#engineering-principles) · [What gets installed](#what-gets-installed) · [Português](README.pt-BR.md)
@@ -110,8 +110,8 @@ involved **only at the validation gates**, or **step by step**?
 
 ```text
 /faber-task → spec (PO ∥ QA ∥ designer) → double refinement (CTO × dev) → [G1 · you]
-→ /faber-develop: implementation → G3 (lint/build/test with evidence) → clean-context review → G4
-→ parallel validation (QA ∥ db-guardian ∥ devsecops) → G5 → /faber-validate → [G6 · you]
+→ /faber-develop: senior-developer → frontend-developer (when there is a screen) → G3 (lint/build/test with evidence)
+→ clean-context review → G4 → parallel validation (QA ∥ db-guardian ∥ devsecops ∥ designer) → G5 → /faber-validate → [G6 · you]
 → /faber-pr: doc-writer consolidates specs on the same branch → G7 → one PR → [G8 · you, on GitHub] → G9 · done
 ```
 
@@ -120,6 +120,16 @@ and merges to the trunk and to production, edits to secrets, already-applied
 migrations and protected paths; they require a human confirmation dialog to
 approve a human gate; and they check that every handoff carries evidence that
 actually exists and is non-empty.
+
+### Interfaces that do not look generated
+
+When a task changes a screen, two agents take care of how it looks. The
+**product-designer** sets the project's own visual direction and, on a new screen
+or a redesign, gives you a preview to open before G1. The **frontend-developer**
+builds from `design.md` and checks the rendered screen on phone and desktop. In
+validation the designer scores the finished screen from 0 to 32; `rejected` makes
+G5 red. Both follow the [`frontend-craft`][craft-en] skill, and
+`ui-slop-check.sh` finds the usual signs of a generic interface without a model.
 
 ## Engineering principles
 
@@ -138,7 +148,7 @@ read the code. The `§N` references point to the section of the
 | **Autonomy tiers** | Every action is autonomous, needs the Owner's confirmation on each run, or is forbidden | [CLAUDE.md][claude-en] §2 · §19 |
 | **Fail-closed when unattended** | Under `bypassPermissions` nobody answers a dialog: what would ask for confirmation is denied, and the agent records it for the Owner instead of looking for another way round | [h1-bash-guard.sh][h1] · §13 |
 | **No LLM where a script will do** | Repository detection, gate checks, the board and evidence capture are scripts. Where a script can decide, no model does | [scripts][scripts] · §20 |
-| **Tested guardrails** | 1376 cases; every change to a guardrail ships with a test that fails without it | [Verification](#verification--evidence-not-promises) |
+| **Tested guardrails** | 1411 cases; every change to a guardrail ships with a test that fails without it | [Verification](#verification--evidence-not-promises) |
 
 ### Multi-agent orchestration
 
@@ -148,9 +158,9 @@ read the code. The `§N` references point to the section of the
 | **Bounded retries** (anti-loop) | At most 2 calls to the same subagent for the same task without new input; the 3rd makes the task `blocked` and escalates to the Owner | [h5-handoff-check.sh][h5] · §15 |
 | **Independent double analysis** | During refinement the CTO and the senior-developer analyse the task separately and compare. No consensus in 2 rounds, and the Owner decides | §5 |
 | **Clean-context review** | The code-reviewer gets only the diff and the spec, without the implementer's reasoning | [code-reviewer.md][reviewer-en] · §7 |
-| **Parallel fan-out** | PO ∥ QA ∥ designer for the spec; QA ∥ db-guardian ∥ devsecops for validation | §20 |
-| **Least privilege** | Each agent has a restricted toolset and writes only its own files; only the senior-developer edits code | [agents][agents-en] · §7 |
-| **Model by risk** | Opus where mistakes are expensive (CTO, developer, reviewer, db-guardian, business analyst); Sonnet elsewhere | §20 |
+| **Parallel fan-out** | PO ∥ QA ∥ designer for the spec; QA ∥ db-guardian ∥ devsecops ∥ designer for validation | §20 |
+| **Least privilege** | Each agent has a restricted toolset and writes only its own files; only the senior-developer and, on the interface, the frontend-developer edit code, never at the same time | [agents][agents-en] · §7 |
+| **Model by risk** | Opus where mistakes are expensive (CTO, developer, frontend, designer, reviewer, db-guardian, business analyst); Sonnet elsewhere | §20 |
 
 ### Context engineering
 
@@ -193,6 +203,7 @@ read the code. The `§N` references point to the section of the
 [claude-en]: plugins/faber/kit/lang/en/CLAUDE.md
 [agents-en]: plugins/faber/kit/lang/en/.claude/agents/
 [skills-en]: plugins/faber/kit/lang/en/.claude/skills/
+[craft-en]: plugins/faber/kit/lang/en/.claude/skills/frontend-craft/SKILL.md
 [reviewer-en]: plugins/faber/kit/lang/en/.claude/agents/code-reviewer.md
 [ba-en]: plugins/faber/kit/lang/en/.claude/agents/business-analyst.md
 [hooks]: plugins/faber/kit/shared/.claude/hooks/
@@ -241,10 +252,11 @@ bash .claude/hooks/test-hooks-state.sh     # 97 cases: H2 on state.yaml, H4, H5,
 bash faber/scripts/test-gate-check.sh      # 115 cases: transitions blocked and released
 bash faber/scripts/test-single-pr.sh       # 60 cases: one PR per task, derived done, closing
 bash faber/scripts/test-autonomy.sh        # 117 cases: autonomy contract, G1 by contract, automatic merge
+bash faber/scripts/test-ui-slop-check.sh   # 35 cases: signs of a generic interface
 python3 faber/scripts/test-requirements.py # 21 cases (requirements readiness)
 ```
 
-1376 cases (`faber/scripts/test-sonar-gate.sh` adds 22 with `--sonar on`). They
+1411 cases (`faber/scripts/test-sonar-gate.sh` adds 22 with `--sonar on`). They
 build throwaway sandboxes and never touch your repository.
 `/faber:doctor` runs them for you and reports what is missing.
 

@@ -175,10 +175,11 @@ bash .claude/hooks/test-hooks-state.sh    # 97 cases: H2 on state.yaml, H4, H5, 
 bash faber/scripts/test-gate-check.sh     # 115 cases: transitions the gate lets through and blocks
 bash faber/scripts/test-single-pr.sh      # 60 cases: one PR per task, derived done, closing
 bash faber/scripts/test-autonomy.sh       # 117 cases: autonomy contract, G1 by contract, automatic merge
+bash faber/scripts/test-ui-slop-check.sh  # 35 cases: signs of a generic interface
 python3 faber/scripts/test-requirements.py # 21 cases (requirements readiness)
 ```
 
-All five must be green (with `--sonar on`, `faber/scripts/test-sonar-gate.sh`
+All must be green (with `--sonar on`, `faber/scripts/test-sonar-gate.sh`
 too). They build throwaway sandboxes and never touch your
 repository. If one fails, the factory is not ready — read the output, do not
 proceed.

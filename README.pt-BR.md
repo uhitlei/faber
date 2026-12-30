@@ -13,7 +13,7 @@ Dez subagentes especializados, treze comandos, dez skills e oito hooks
 determinísticos que impõem as regras **por código, não por prompt**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/testes-1376%20casos-black.svg)](#verificação--evidência-não-promessa)
+[![Tests](https://img.shields.io/badge/testes-1411%20casos-black.svg)](#verificação--evidência-não-promessa)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-black.svg)](https://code.claude.com/docs/en/plugins)
 
 [Instalar](#instalação) · [Como funciona](#como-funciona) · [Princípios](#princípios-de-engenharia) · [O que é instalado](#o-que-é-instalado) · [English](README.md)
@@ -109,8 +109,8 @@ chamado **só nos gates de validação** ou **passo a passo**?
 
 ```text
 /faber-task → spec (PO ∥ QA ∥ designer) → refinamento duplo (CTO × dev) → [G1 · você]
-→ /faber-develop: implementação → G3 (lint/build/test com evidência) → review de contexto limpo → G4
-→ validações paralelas (QA ∥ db-guardian ∥ devsecops) → G5 → /faber-validate → [G6 · você]
+→ /faber-develop: senior-developer → frontend-developer (se há tela) → G3 (lint/build/test com evidência)
+→ review de contexto limpo → G4 → validações paralelas (QA ∥ db-guardian ∥ devsecops ∥ designer) → G5 → /faber-validate → [G6 · você]
 → /faber-pr: doc-writer consolida specs na mesma branch → G7 → uma PR → [G8 · você, no GitHub] → G9 · done
 ```
 
@@ -119,6 +119,17 @@ e merge no trunk e em produção, edição de secrets, migrations já aplicadas 
 arquivos protegidos; exigem um diálogo de confirmação humana para aprovar um
 gate humano; e conferem que todo handoff carrega evidência que existe de fato
 e não está vazia.
+
+### Telas sem cara de IA
+
+Quando a demanda mexe em tela, dois agentes cuidam do visual. O
+**product-designer** define a direção visual própria do projeto e, em tela nova
+ou redesenho, entrega uma prévia para você abrir antes do G1. O
+**frontend-developer** constrói a partir do `design.md` e confere a tela pronta
+no celular e no computador. Na validação, o designer dá nota de 0 a 32 à tela
+pronta; `rejected` deixa o G5 vermelho. Os dois seguem a skill
+[`frontend-craft`][craft-pt], e o `ui-slop-check.sh` acha, sem usar modelo, os
+sinais comuns de interface genérica.
 
 ## Princípios de engenharia
 
@@ -136,7 +147,7 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 | **Níveis de autonomia** | Toda ação é autônoma, pede confirmação do Owner a cada execução, ou é proibida | [CLAUDE.md][claude-pt] §2 · §19 |
 | **Fail-closed sem supervisão** | Em `bypassPermissions` ninguém responde a um diálogo: o que pediria confirmação vira bloqueio, e o agente registra a pendência em vez de procurar outro caminho | [h1-bash-guard.sh][h1] · §13 |
 | **Mecânica sem LLM** | Detecção do repositório, gate-check, board e gravação de evidência são scripts. Onde um script resolve, nenhum modelo decide | [scripts][scripts] · §20 |
-| **Guardrails testados** | 1376 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
+| **Guardrails testados** | 1411 casos; toda mudança em guarda-vidas vem com um teste que falha sem ela | [Verificação](#verificação--evidência-não-promessa) |
 
 ### Orquestração multiagente
 
@@ -146,9 +157,9 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 | **Limite de tentativas** (anti-loop) | No máximo 2 chamadas do mesmo subagente para a mesma tarefa sem input novo; na 3ª a demanda vira `blocked` e sobe para o Owner | [h5-handoff-check.sh][h5] · §15 |
 | **Análise dupla independente** | No refinamento, o CTO e o senior-developer analisam a demanda em separado e comparam. Sem consenso em 2 rodadas, o Owner decide | §5 |
 | **Review de contexto limpo** | O code-reviewer recebe só o diff e a spec, sem o raciocínio de quem implementou | [code-reviewer.md][reviewer-pt] · §7 |
-| **Fan-out paralelo** | PO ∥ QA ∥ designer na spec; QA ∥ db-guardian ∥ devsecops na validação | §20 |
-| **Menor privilégio** | Cada agente tem ferramentas restritas e escreve só nos próprios arquivos; só o senior-developer edita código | [agentes][agents-pt] · §7 |
-| **Modelo por risco** | Opus onde o erro custa caro (CTO, dev, reviewer, db-guardian, business analyst); Sonnet no resto | §20 |
+| **Fan-out paralelo** | PO ∥ QA ∥ designer na spec; QA ∥ db-guardian ∥ devsecops ∥ designer na validação | §20 |
+| **Menor privilégio** | Cada agente tem ferramentas restritas e escreve só nos próprios arquivos; só o senior-developer e, na interface, o frontend-developer editam código, nunca ao mesmo tempo | [agentes][agents-pt] · §7 |
+| **Modelo por risco** | Opus onde o erro custa caro (CTO, dev, frontend, designer, reviewer, db-guardian, business analyst); Sonnet no resto | §20 |
 
 ### Context engineering
 
@@ -191,6 +202,7 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 [claude-pt]: plugins/faber/kit/lang/pt-BR/CLAUDE.md
 [agents-pt]: plugins/faber/kit/lang/pt-BR/.claude/agents/
 [skills-pt]: plugins/faber/kit/lang/pt-BR/.claude/skills/
+[craft-pt]: plugins/faber/kit/lang/pt-BR/.claude/skills/frontend-craft/SKILL.md
 [reviewer-pt]: plugins/faber/kit/lang/pt-BR/.claude/agents/code-reviewer.md
 [ba-pt]: plugins/faber/kit/lang/pt-BR/.claude/agents/business-analyst.md
 [hooks]: plugins/faber/kit/shared/.claude/hooks/
@@ -239,10 +251,11 @@ bash .claude/hooks/test-hooks-state.sh     # 97 casos: H2 no state.yaml, H4, H5,
 bash faber/scripts/test-gate-check.sh      # 115 casos: transições bloqueadas e liberadas
 bash faber/scripts/test-single-pr.sh       # 60 casos: uma PR por demanda, done derivado, fechamento
 bash faber/scripts/test-autonomy.sh        # 117 casos: contrato de autonomia, G1 por contrato, merge automático
+bash faber/scripts/test-ui-slop-check.sh   # 35 casos: sinais de interface genérica
 python3 faber/scripts/test-requirements.py # 21 casos (readiness de requisitos)
 ```
 
-1376 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
+1411 casos (`faber/scripts/test-sonar-gate.sh` soma 22 com `--sonar on`). Todos
 criam sandboxes descartáveis e nunca tocam no seu repositório. O `/faber:doctor` roda essas suítes por você e reporta o que falta.
 
 ## Idioma

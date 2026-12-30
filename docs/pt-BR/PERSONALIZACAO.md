@@ -35,7 +35,7 @@ owner/branches depois, ajuste o `.env` e faça um `grep` pelos textos antigos em
 | **Ambiente local** | `FABER_LOCAL_ENV=on`, `FABER_CMD_LOCAL_UP/STATUS/RESET/SEED/STOP` | Skill `local-env` (`local-env.sh` com guard de alvo local) |
 | **Smoke pós-merge** | `FABER_CMD_SMOKE` (vazio = desligado) | `close-task.sh` roda depois do merge (G8) e informa o resultado na saída e no comentário da issue; nada é commitado; vermelho só avisa (a demanda fecha assim mesmo) |
 | **Análise estática** | `FABER_SONAR=on` (+ `install.sh --sonar on`), `FABER_SONAR_PROJECT_KEY` (+ `SONAR_TOKEN`/`SONAR_HOST_URL` por env ou `SONAR_ENV_FILE`) | Skill `sonar-gate` (`sonar-task.sh` publica espelho; `sonar-gate.sh` dá o veredito) |
-| **Design System** | `FABER_DESIGN_SYSTEM=on` | Skill `design-system-check` (grep de cor hardcoded — Tailwind) |
+| **Design System** | `FABER_DESIGN_SYSTEM=on` | Skill `design-system-check` (grep de cor hardcoded — Tailwind). A Skill `frontend-craft` e o `ui-slop-check.sh` são do núcleo e não têm chave |
 | **Dashboard** | `FABER_DASHBOARD=on` (+ `install.sh --dashboard on`) | `faber/dashboard/dashboard.sh` (Kanban + telemetria, 127.0.0.1) |
 
 ## Economia de contexto
