@@ -9,7 +9,7 @@
 
 **Uma fábrica de software governada por gates, para o Claude Code.**
 
-Nove subagentes especializados, treze comandos, nove skills e oito hooks
+Dez subagentes especializados, treze comandos, dez skills e oito hooks
 determinísticos que impõem as regras **por código, não por prompt**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
@@ -211,10 +211,10 @@ verifica e guia o que o agente faz. Cada princípio abaixo tem o nome pelo qual
 CLAUDE.md              # a constituição do CTO (um CLAUDE.md anterior vira a seção 9)
 .claude/
   settings.json        # permissões + hooks + estilo de saída conciso (mesclado, não sobrescrito)
-  agents/   (9)        # business-analyst · product-owner · senior-developer · code-reviewer
-                       # qa · devsecops · doc-writer · db-guardian · product-designer
-  skills/   (9)        # requirements-discovery · requirements-readiness · spec-task · evidence
-                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check
+  agents/   (10)       # business-analyst · product-owner · senior-developer · code-reviewer
+                       # qa · devsecops · doc-writer · db-guardian · product-designer · frontend-developer
+  skills/   (10)       # requirements-discovery · requirements-readiness · spec-task · evidence
+                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check · frontend-craft
                        # + sonar-gate (opcional, --sonar on)
   commands/ (13)       # /faber-init /faber-bypass /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
                        # /faber-status /faber-resume /faber-approve /faber-develop /faber-validate /faber-pr

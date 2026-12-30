@@ -23,7 +23,7 @@ em cada gate** e o aprovador humano mantido em três pontos de decisão:
 Implementada com os mecanismos nativos do Claude Code:
 
 - **1 orquestrador (CTO)** = a sessão principal, governada pelo `CLAUDE.md`.
-- **9 subagentes especializados** (6 do fluxo padrão + 3 condicionais), contexto isolado, ferramentas e modelo por risco.
+- **10 subagentes especializados** (6 do fluxo padrão + 4 condicionais), contexto isolado, ferramentas e modelo por risco.
 - **9 Skills** de conhecimento operacional (evidências, specs, migrations, ambiente local, E2E, design system, consolidação, discovery, readiness) + sonar-gate (módulo opcional).
 - **13 comandos** de operação (`/faber-init`, `/faber-bypass`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
 - **8 hooks determinísticos** que impõem as regras invioláveis por código, parametrizados por `faber/config/faber.env`.
@@ -97,7 +97,7 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
      ┌── ESPECIFICAÇÃO ─────────────────────────────────────────────┐
      │ product-owner (Sonnet)      → spec de negócio, histórias, ACs │
      │   ∥ qa (Sonnet)             → testabilidade, cenários, matriz │
-     │   ∥ product-designer (Sonnet, se UX/UI) → fluxos, estados, DS │
+     │   ∥ product-designer (Opus, se UX/UI) → direção, estados, DS  │
      │ (demanda técnica: CTO ou senior-developer especifica)         │
      └──────────────────────────────────────────────────────────────┘
                     ▼
@@ -112,7 +112,8 @@ OWNER ──/faber-task──▶ CTO (sessão principal, Opus)
                     ▼
    ══ GATE G1 · READY FOR DEVELOPMENT ══ (OWNER — DoR objetiva)
                     ▼
-     senior-developer (Opus): implementa só o escopo aprovado,
+     senior-developer (Opus) → frontend-developer (Opus, se tela):
+     implementam só o escopo aprovado,
      testes, lint/build/test locais → evidências → commits rastreáveis
                     ▼
    ══ GATE G3 · DEVELOPED ══ (gate-check.sh confere evidências)
@@ -165,10 +166,10 @@ Em todos os pontos: transições gravadas em `state.yaml` + comentário na issue
 | 3 | `specifying` | Specification | PO (ou CTO/dev se técnica) | Fluxo selecionado | `spec.md` no nível do template; ACs claros; dúvidas zeradas ou escaladas |
 | 4 | `refinement` | Specification | CTO + senior-developer (+ devsecops, db-guardian) | Spec pronta | `refinement.md` (A e B, divergências resolvidas/trade-offs); tarefas DevSecOps; `ui_impact` |
 | 5 | `ready-for-dev` | Ready for Dev | **Owner** (G1) | DoR 100% (§18) | Aprovação registrada (`/faber-approve`) |
-| 6 | `in-development` | In Development | senior-developer | G1 aprovado | Escopo implementado; testes; lint+build+test verdes (logs) |
+| 6 | `in-development` | In Development | senior-developer (+ frontend-developer, se tela) | G1 aprovado | Escopo implementado; testes; lint+build+test verdes (logs) |
 | 7 | `developed` | In Development | gate-check.sh | Evidências G3 | Push da branch |
 | 8 | `code-review` | Review & Validation | code-reviewer + CTO | `developed` + branch no remoto | Parecer sem bloqueio crítico |
-| 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops | G4 aprovado + `review.md` | E2E (se UI) + ACs + banco + análise estática verdes |
+| 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops ∥ product-designer | G4 aprovado + `review.md` | E2E (se UI) + ACs + banco + análise estática verdes |
 | 10 | `my-review` | My Review | **Owner** (G6) | G5 verde; ambiente pronto; roteiro na issue | "TASK-XXX validada" |
 | 11 | `ready-for-pr` | My Review | CTO (G7) + doc-writer | G6 aprovado | Branch atualizada com o trunk; specs consolidadas na própria branch; descrição de PR |
 | 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + consolidação documental (handoff do doc-writer depois da última entrada em `ready-for-pr`, ou `doc_sync: not-applicable` com motivo); a PR nasce depois (`open-pr.sh`) | Merge feito pelo Owner no GitHub (merge commit) |
@@ -206,7 +207,8 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 |---|---|---|---|
 | **business-analyst** | **Opus** | Fontes de discovery/brainstorm e novas evidências de negócio | Evidências, requisitos, BRD/PRD, perguntas e prontidão; antes do PO (§23) |
 | **db-guardian** | **Opus** | Impacto em dados/banco | Pré-análise no refinamento; na validação: migration (GRANT/RLS/policy/índices/integridade), destrutividade, compatibilidade, rollback, exposição indevida |
-| **product-designer** | Sonnet | Impacto de UX/UI | Reuso do Design System, fluxos, estados de interface, responsivo, acessibilidade, tokens semânticos |
+| **product-designer** | **Opus** | Impacto de UX/UI | Spec: direção visual própria, fluxos, estados, reuso do Design System. Validação: nota da tela renderizada, acessibilidade, tokens; `rejected` = G5 vermelho |
+| **frontend-developer** | **Opus** | Tela nova, redesenho ou mudança visual | Implementa a interface a partir do `design.md`, depois do senior-developer; confere a tela renderizada em celular e desktop |
 
 ## 9. Papéis avaliados e onde vivem
 
@@ -240,6 +242,8 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 | Merge (G8) | **R/A** | I | — | — | — | — | — | — | — | — |
 | Consolidação das specs (antes da PR) | I | A | — | — | — | — | — | — | — | **R** |
 
+Dev = senior-developer ou, na interface, frontend-developer. Na validação de uma tela, o Designer é R do parecer visual.
+
 \* Consultado apenas quando o consenso não é atingido em 2 rodadas.
 
 ---
@@ -257,7 +261,8 @@ Uma demanda pode existir em várias cópias de `state.yaml` (worktrees ativos e 
 | `local-env` | dev, qa | Ambiente local descartável; valida alvo local antes de destruir | `FABER_LOCAL_ENV` |
 | `e2e-runner` | qa | Execução E2E com os padrões do projeto e evidência qualificável | `FABER_E2E` |
 | `sonar-gate` | devsecops, CTO | Análise estática por demanda (espelho) com veredito Critical∪High e catraca | `FABER_SONAR` (opcional: install.sh --sonar on) |
-| `design-system-check` | designer, reviewer | Grep de cor hardcoded + checklist manual | `FABER_DESIGN_SYSTEM` |
+| `design-system-check` | designer, frontend, reviewer | Grep de cor hardcoded + checklist manual | `FABER_DESIGN_SYSTEM` |
+| `frontend-craft` | designer, frontend | Interface genérica: direção visual, construção, revisão da tela e detector `ui-slop-check.sh` | núcleo |
 
 Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 
@@ -321,7 +326,7 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 | `database` | db-guardian **desde o refinamento**; `migration-safe` obrigatória | db-guardian, dev, reviewer |
 | `docs` | Direto ao doc-writer; gate único = review do CTO | doc-writer, CTO |
 | `spike` | Timebox no intake; **saída = mini-ADR**, sem implementação; pode gerar filhas | CTO, dev |
-| `design` | Designer lidera; dev só na implementação | designer, dev, reviewer |
+| `design` | Designer lidera; frontend-developer só na implementação | designer, frontend, reviewer |
 
 **Via rápida** (`lane: fast`; só o `faber/scripts/lane.sh` grava `lane` e `lane_size`). O CTO propõe com `lane.sh TASK-XXX fast <arquivos> --lines <N>` para `feature`, `bug` (com `repro` vermelho) ou `tech-debt` sem tela, rota, evento ou campo de API novo e sem dúvida de design. O script recusa sem gravar nada acima de `FABER_FAST_MAX_FILES` arquivos ou `FABER_FAST_MAX_LINES` linhas, em caminho de risco (`FABER_FAST_DENY_PATHS` mais a lista fixa: `.github/`, `.claude/`, `faber/`, specs globais, secrets, `FABER_PROTECTED_PATHS`, migrations, manifestos e travas de dependência), com arquivo novo que não é teste, com discovery ou com G1 já decidido. Aceita: `lane_size.planned` e G2 `not-applicable`. Fluxo: `spec.md` curta e `refinement.md` só com a análise A → `specifying → ready-for-dev` → G1 do Owner ("via rápida" + tamanho) → senior-developer em Sonnet (Opus após G3 falho ou review `blocked`) → G3 → review Opus de contexto limpo (G4) → G5 do CTO com evidência de script → G6 → G7 → G8. Em todo destino de `developed` a `pr-open` o `transition.sh` roda `lane.sh check` sobre o diff real (merge-base com o trunk) e grava `lane_size.actual`; estourou (tamanho, binário, submódulo, symlink, risco, arquivo novo não-teste, bug sem teste, erro de git) → **promovida**: `lane: full`, G1–G5 `pending`, volta a `refinement` e segue o fluxo completo, com G1 de novo. O CTO também promove com `lane.sh full --reason`. Promovida nunca volta a `fast`. Commit feito depois de `pr-open` não passa pelo `lane.sh check` (o G8 do Owner continua). `FABER_FAST_MAX_FILES=0` desliga a via. Saídas do `lane.sh`: 0 ok · 1 recusa ou bloqueio, nada gravado · 2 uso, YAML ou git · 3 promovida (de `ready-for-dev` a `pr-open`, já voltou a `refinement` sozinha).
 
@@ -335,7 +340,7 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 | Aprovação circular | G1/G6/G8 só aceitam o aprovador `_schema.owner`; `gate-check.sh` rejeita autoaprovação; H1 pede confirmação humana no `gate-set` desses gates |
 | Perda de contexto | `state.yaml` + `spec.md` + `decisions.md` + handoffs em disco; `/faber-resume`; H7 |
 | Fora de escopo | Refinamento declara arquivos prováveis; diff × escopo conferido; reviewer confere diff × spec |
-| Sobrescrita entre agentes | Só o senior-developer edita código em `in-development`; cada agente escreve nos próprios arquivos |
+| Sobrescrita entre agentes | Só o senior-developer e, depois dele, o frontend-developer editam código em `in-development`, nunca juntos; cada agente escreve nos próprios arquivos |
 | Falsa alegação de execução | `evidence.sh` grava o output real; gates conferem o arquivo; E2E só conta com 5 condições no mesmo log |
 | Avanço sem evidência | `gate-check.sh` determinístico em toda transição |
 | Arquivos redundantes | Convenção fixa de nomes; `spec-sync` = merge, nunca duplicação |
@@ -348,8 +353,8 @@ Board-sync é um script (`board.sh`), não uma Skill: zero LLM.
 CLAUDE.md                      # Constituição do CTO (enxuta)
 .claude/
 ├── settings.json              # permissões + registro dos hooks
-├── agents/                    # 9 subagentes
-├── skills/                    # 9 skills (+ sonar-gate opcional)
+├── agents/                    # 10 subagentes
+├── skills/                    # 10 skills (+ sonar-gate opcional)
 ├── commands/                  # 13 comandos
 └── hooks/                     # H1–H8 + faber_config.py + test-h1-h2.sh
 faber/
@@ -357,7 +362,7 @@ faber/
 ├── config/faber.env           # configuração (fonte única, lida por scripts e hooks)
 ├── bootstrap/                 # CONTEXT.md, modes/*.md, PERGUNTAS.md, BACKLOG.md
 ├── templates/                 # state.template.yaml · spec-*.template.md · migration · handoff · PRD/BRD · specs-global/ · requirements/
-├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · as suítes de teste
+├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · ui-slop-check · as suítes de teste
 ├── dashboard/                 # (opcional: --dashboard on) Kanban web local + telemetria
 └── tasks/
     └── TASK-052/              # viaja na feature branch
@@ -429,11 +434,11 @@ Secrets: agentes nunca leem/registram valores; referem-se por **nome**, via vari
 
 ## 20. Estratégia de contexto e eficiência
 
-1. **Modelo por risco:** Opus = CTO, dev, reviewer, db-guardian; Sonnet = PO, QA, DevSecOps, designer, doc-writer; **zero LLM** = board, evidências, gate-check. Na via rápida (§14) o senior-developer começa em Sonnet (`model` na chamada do Agent) e volta ao Opus após G3 falho ou review `blocked`; o H5 grava o `model` em `invocations`.
+1. **Modelo por risco:** Opus = CTO, dev, frontend, reviewer, db-guardian, designer; Sonnet = PO, QA, DevSecOps, doc-writer; **zero LLM** = board, evidências, gate-check. Na via rápida (§14) o senior-developer começa em Sonnet (`model` na chamada do Agent) e volta ao Opus após G3 falho ou review `blocked`; o H5 grava o `model` em `invocations`.
 2. **Contexto mínimo por invocação:** paths + trechos citados; `CLAUDE.md` enxuto apontando para specs (leitura por seção, por busca: Grep ou Read com `offset`/`limit`).
 3. **Progressive disclosure:** Skills só quando acionadas.
 4. **Persistência agressiva:** tudo a disco na hora; sessões descartáveis.
-5. **Paralelismo real:** especificação (PO ∥ QA ∥ designer) e validação (QA ∥ DB ∥ devsecops).
+5. **Paralelismo real:** especificação (PO ∥ QA ∥ designer) e validação (QA ∥ DB ∥ devsecops ∥ designer).
 6. **Batching de aprovações:** um único pedido por gate humano.
 7. **Conversa curta, disco completo:** `evidence.sh` imprime 1 linha no sucesso e, na falha, a linha + as últimas 20 linhas (o log continua completo no arquivo); `review-diff.sh` tira lockfiles e gerados do corpo do diff de revisão (o `--stat` lista todos); o CTO fala com o Owner em 1 linha + path + decisão (`CLAUDE.md` §4); o H8 avisa quando a conversa passa de `FABER_CONTEXT_WARN_TOKENS`.
 

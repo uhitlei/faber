@@ -18,6 +18,7 @@ depois do merge. Mudou algo depois? Atualize na mesma branch.
 | Feature existente | `@@FABER_SPECS_DIR@@/features/NN-nome/SPEC.md` |
 | Banco / segurança / deploy… | a global correspondente em `@@FABER_SPECS_DIR@@/global/` |
 | Fluxo/modelo que mudou | fonte `.mmd` em `@@FABER_SPECS_DIR@@/assets/diagrams/` (+ `.png` render) |
+| Direção visual nova (`design.md`) | `@@FABER_SPECS_DIR@@/global/02-DESIGN-SYSTEM.md` §9 e a tabela de tokens |
 
 ## Padrão RFC (ordem canônica — proporcional)
 
@@ -40,7 +41,8 @@ projeto pode usar as 16 primeiras; bug/técnica usam bem menos). A **seção 17
 3. **CHANGELOG (seção 17):** adicione uma entrada `- <data> · TASK-XXX — <o que mudou>`
    (mais recente no topo). É o histórico rastreável da feature.
 4. **Diagramas:** se fluxo/modelo mudou, atualize o `.mmd` correspondente (fonte); **não**
-   edite o `.png` à mão (é render). Diagrama novo → `assets/diagrams/NN-nome.mmd`.
+   edite o `.png` à mão (é render). Diagrama novo → `assets/diagrams/NN-nome.mmd`,
+   conforme `.claude/skills/frontend-craft/references/diagrams.md`.
 5. **Glossário / Open questions:** promova termos novos; **feche** as open questions que
    a demanda resolveu.
 6. Consolide **só o que está registrado** (decisões, evidências) — dúvida vai para Open

@@ -6,6 +6,29 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`frontend-developer` agent (Opus).** Builds the interface from `design.md`, after
+  the `senior-developer` when there is backend work, and looks at the rendered screen
+  on phone and desktop before delivering.
+- **`frontend-craft` skill.** Visual direction, construction floor, review of the
+  rendered screen (score from 0 to 32) and diagrams. Written for Faber after studying
+  UI UX Pro Max, Taste Skill, Diagram Design, Impeccable and Frontend Design; none of
+  them needs to be installed.
+- **`faber/scripts/ui-slop-check.sh`.** Finds the fixed-form signs of a generic
+  interface (gradient text, stock purple, letter-spaced caps labels, side stripes, emoji
+  as icons, removed focus…). A deliberate choice is declared with
+  `craft-exception: <reason>` and is always listed.
+- `02-DESIGN-SYSTEM.md` §9, *Visual direction*: the project's own look, approved at G1.
+
+### Changed
+- **`product-designer` now runs on Opus** and owns the visual direction; a new screen or
+  a redesign brings a `design-preview.html` for the Owner to open before G1.
+
+### Fixed
+- **The designer's review never ran.** `product-designer` Mode 2 existed, but no command
+  called it. `/faber-develop` now runs it in G5 when the `frontend-developer` worked on
+  the task, and `rejected` makes G5 red.
+
 ## [2.1.0] — autonomy contract, one PR per task, stricter guardrails
 
 ### Added

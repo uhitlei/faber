@@ -112,7 +112,7 @@ not describe the install as successful.
 Tell the user, in their language:
 
 1. Restart Claude Code (or run `/reload-plugins`) so the 12 `faber-*` commands,
-   9 agents and 9 skills (10 with `--sonar on`) that were just written into `.claude/` are loaded.
+   10 agents and 10 skills (11 with `--sonar on`) that were just written into `.claude/` are loaded.
 2. Run `/faber-init` — the bootstrap that reads the detected context and
    generates specs, architecture and backlog.
 3. Merge the `faber/bootstrap` PR into the integration branch. That merge is
