@@ -10,6 +10,7 @@ screens: "{{provided}}"             # provided | free (o Faber decide) | none (s
 owner_login: "{{login-no-github}}"
 merge:
   into: "@@FABER_TRUNK@@"           # nunca a branch de produção
+  automatic: "{{true}}"             # true: o merge-pr.sh mergeia no trunk com tudo verde | false: o Owner mergeia
   trunk_deploys_to: none            # none | staging (produção: o modo não liga)
 environment:
   kind: "{{this-machine}}"          # this-machine | remote

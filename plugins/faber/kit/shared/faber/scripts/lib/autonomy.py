@@ -139,6 +139,9 @@ def problems(c, env):
         bad(f"merge.into: deve ser {env['FABER_TRUNK']} (FABER_TRUNK)")
     if merge.get("trunk_deploys_to") not in ("none", "staging"):
         bad("merge.trunk_deploys_to: none ou staging; se o trunk publica em produção, o modo não liga")
+    # ausente = false: contrato aprovado antes desta chave dizia que o merge era do Owner
+    if type(merge.get("automatic", False)) is not bool:
+        bad("merge.automatic: true (o Faber mergeia no trunk com tudo verde) ou false (o Owner mergeia)")
     e = block("environment")
     if e.get("kind") not in ("this-machine", "remote"):
         bad("environment.kind: this-machine ou remote")
@@ -259,6 +262,7 @@ def summary(c):
               f"fora:         {'; '.join(c['scope']['out_of_scope']) or 'nada'}",
               f"telas:        {c['screens']}",
               f"ambiente:     {maquina}",
+              f"merge:        {'automático em ' + c['merge']['into'] if c['merge'].get('automatic') else 'só o Owner'}; produção, sempre o Owner",
               f"homologação:  {e['validate_at']}",
               f"testes:       {', '.join(k for k in TESTS if t[k]['status'] == 'required') or 'nenhum'}",
               f"dispensados:  {'; '.join(k + ' (' + t[k]['reason'] + ')' for k in TESTS if t[k]['status'] == 'na') or 'nenhum'}"]

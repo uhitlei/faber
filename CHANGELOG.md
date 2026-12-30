@@ -6,6 +6,20 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Automatic merge into the trunk, phase 2 of `/faber-bypass`.** With
+  `merge.automatic: true` in the contract, `faber/scripts/merge-pr.sh TASK-XXX` merges
+  the PR into the trunk once G1 to G7, the CI, the branch and the diff are verified on the
+  PR's exact commit, then runs `close-task.sh`. It refuses the production branch, a diff in
+  `.github/`, `.claude/` or `faber/`, a migration without a rollback, and never uses
+  `--admin`. `gh pr merge` stays denied. The merge commit and the issue say it was the
+  contract, not the Owner.
+- **The way back.** Each automatic merge is preceded by the tag `faber/before-TASK-XXX`,
+  and `merge-pr.sh TASK-XXX --undo --reason "..."` opens a PR that reverts only that demand.
+
+**Upgrading.** A contract approved in 2.1.0 has no `merge.automatic` and keeps the merge
+with the Owner. To turn it on, add the key and give a new "go ahead" (`/faber-bypass`).
+
 ## [2.1.0] — autonomy contract, one PR per task, stricter guardrails
 
 ### Added
@@ -332,8 +346,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   `gate-check.sh TASK-XXX developed` passes; it prints the BLOQUEIO lines.
 - The H2 deny message names `faber/scripts/lane.sh (lane, lane_size)`
   among the scripts that write `state.yaml`.
-- Test counts: hooks 991 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
-  gate-check 115, single-pr 60, autonomy 61, requirements 21 (1345 in the
+- Test counts: hooks 963 (`test-h1-h2.sh`) + 97 (`test-hooks-state.sh`),
+  gate-check 115, single-pr 60, autonomy 61, requirements 21 (1317 in the
   installed suites; Sonar adds 22 with `--sonar on`), plus 300 in the
   end-to-end test.
 - **G3 matches a log by its exact slug or `<label>-`.** `NN-test.log`,

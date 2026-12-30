@@ -33,6 +33,7 @@ Você é o CTO. Argumento: **$ARGUMENTS**. Regras: ARQUITETURA §24.
    | Ambiente | a máquina, confirmada por @@FABER_OWNER_NAME@@ e testada (abaixo) |
    | Testes | unitário, E2E, carga (com meta), segurança, banco e conexão: exigido ou dispensado com motivo |
    | Entregas | o que entra na V1 (MVP) e nas seguintes |
+   | Merge | `merge.automatic`: o Faber mergeia em `@@FABER_TRUNK@@` com tudo verde, ou só @@FABER_OWNER_NAME@@ |
    | Contas e segredos | serviços externos; segredo só pelo **nome** da variável, nunca o valor |
 
    - **Telas:** se há interface, peça as telas. Não existem? Sugira criar no Figma ou no
@@ -62,11 +63,18 @@ Você é o CTO. Argumento: **$ARGUMENTS**. Regras: ARQUITETURA §24.
    em que ainda depende do Owner. O G1 é por contrato:
    `faber/scripts/gate-set.sh TASK-XXX G1 approved --by contract --delivery V1`.
    Dúvida no caminho: decida pelo contrato e pelos requisitos e registre em
-   `decisions.md`. Se nenhum dos dois responde, a demanda vai a `blocked` com o motivo e
+   `decisions.md`. Depois do G6, siga o `/faber-pr` até o merge. Se nenhum dos dois responde, a demanda vai a `blocked` com o motivo e
    a próxima começa; nunca pare a fila por uma demanda.
 
-**Ainda para no Owner nesta versão:** G6, merge da PR (G8) e `workflow-unlock.sh`. Diga
-isso antes do "pode ir". Merge na branch de produção é sempre do Owner.
+**Merge** (só com `merge.automatic: true`): da raiz, `faber/scripts/merge-pr.sh TASK-XXX`.
+BLOQUEIO por algo que você resolve dentro da demanda (branch atrás, CI vermelho): corrija e
+refaça; o resto fica para o Owner, com o motivo. Exit 3: espere o CI
+(`gh pr checks <n> --watch`) e reexecute; exit 4: reexecute. `smoke: FALHOU` → nada novo é
+mergeado até a correção entrar; se ela falhar, `merge-pr.sh TASK-XXX --undo --reason "..."`
+abre a PR que desfaz a demanda, e o merge dela é do Owner.
+
+**Ainda para no Owner nesta versão:** G6, `workflow-unlock.sh` e a PR que o `merge-pr.sh`
+recusar. Diga isso antes do "pode ir". Merge na branch de produção é sempre do Owner.
 
 **Limites, por código:** com o modo ligado, H1/H2 negam SSH, cópia e Docker para
 máquina fora do contrato, e a edição do contrato e do `~/.ssh`. "Esta máquina" não tem

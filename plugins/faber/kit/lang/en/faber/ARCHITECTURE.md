@@ -148,7 +148,7 @@ OWNER ──/faber-task──▶ CTO (main session, Opus)
      → sanity → G7 → the consolidated description (what/why/how to test/risk/
      rollback/documentation) → open-pr.sh: pr-open published, then the single PR
                     ▼
-   ══ GATE G8 · MERGE ══ (ALWAYS the OWNER, on GitHub; a merge commit)
+   ══ GATE G8 · MERGE ══ (the OWNER, on GitHub; a merge commit. By contract: §24)
                     ▼
      DERIVED done (pr-open reaches the trunk through the merge) → /faber-approve G8
      → close-task.sh: G8/G9 on the issue, issue closed, board, worktree.sh clean
@@ -441,7 +441,7 @@ transition). Template: `faber/templates/handoff.template.md`.
 | G5 | Technical validation | CTO | E2E green **when `ui_impact: true`** (5 conditions in the log) + the ACs + the database (where applicable) + static analysis with no **new** Critical/High (Medium/Low recorded; an exception only when documented) |
 | G6 | My review | **Owner** | The environment validated by the Owner ("TASK-XXX validated") |
 | G7 | Ready for PR | CTO | The earlier gates OK; the branch updated with the trunk; the specs consolidated on the branch itself (or `doc_sync: not-applicable` with a reason); the description consolidated with a "Documentation" section |
-| G8 | Merge | **Owner** | Manual, on GitHub (a merge commit); recorded on the issue by `close-task.sh` |
+| G8 | Merge | **Owner** (on the trunk, or the contract: §24) | Manual, on GitHub (a merge commit); recorded on the issue by `close-task.sh` |
 | G9 | Done | CTO | Derived `done` (§6.3); the G8/G9 comment on the issue + the issue closed + the branch deleted (`close-task.sh`) |
 
 **DoR (G1):** the spec at the level of its type's template · testable ACs ·
@@ -581,7 +581,20 @@ until a new "go ahead". `autonomy.sh stop` is always free.
 **G1 by contract.** `gate-set.sh TASK-XXX G1 approved --by contract --delivery V1`. The
 script checks the contract, the requirements and that `spec.md` cites only REQs from the approved model, and stores `contract_hash` and `delivery`
 on the gate: the record never claims it was the Owner. After 2 review round trips, only the
-Owner. G6, G8 and `workflow-unlock.sh` stay human.
+Owner. G6 and `workflow-unlock.sh` stay human.
+
+**Merging into the trunk by contract.** Only with `merge.automatic: true` in the contract,
+and only through `faber/scripts/merge-pr.sh TASK-XXX`; `gh pr merge` stays denied, and the
+production branch is never accepted. The script checks, on the PR's exact commit: G1 to G7
+and `pr-open`, green CI (a project without CI: the `lint/build/test-post-merge` logs of that
+code), a branch up to date with the trunk, migrations with a rollback, and a diff outside
+`.github/`, `.claude/` and `faber/` (except the demand's folder). If one item fails, the PR
+is left to the Owner. Exit 3 = cannot decide yet (CI running): run it again.
+
+**The way back.** Before the merge it publishes the tag `faber/before-TASK-XXX` on the
+trunk. `merge-pr.sh TASK-XXX --undo --reason "..."` opens a PR that undoes only that demand;
+the trunk is never rewritten, what came later stays, and merging that PR is the Owner's.
+The database does not come back with the revert: apply the migration's rollback.
 
 **Machine.** With the mode on, H1 lets `ssh`, `scp`, `sftp`, `rsync` and remote Docker reach
 only the contract's alias; on a shared machine, erasing or writing only in the project's

@@ -143,11 +143,15 @@ if ds.get("status") == "not-applicable":
     print("não aplicável — " + " ".join(str(ds.get("reason") or "").split()).replace("@", "@\u200b"))
 else:
     print("consolidada nas specs na própria PR (handoff do doc-writer)")')
+  # o login do gh é o da pessoa: quem diz que foi o contrato é o merge commit do merge-pr.sh
+  CONTRATO=$(git log -1 --format=%B "$PR_OID" | sed -n 's/^Faber-Contract: *\([0-9a-f]*\)$/\1/p')
+  POR="por \`$PR_BY\`"
+  [ -z "$CONTRATO" ] || POR="por contrato (\`${CONTRATO:0:12}\`, modo autônomo; volta: tag \`faber/before-$TASK\`)"
   cat > "$TMP/close.md" <<EOF
 $MARCA
 🏭 **$TASK — fechada** (\`close-task.sh\`, $(date +%Y-%m-%dT%H:%M:%S%z))
 
-- **G8 · merge:** PR #$PR_NUM mergeada por \`$PR_BY\` em $PR_AT (commit \`${PR_OID:0:12}\`) — $PR_URL
+- **G8 · merge:** PR #$PR_NUM mergeada $POR em $PR_AT (commit \`${PR_OID:0:12}\`) — $PR_URL
 - **G9 · done:** documentação $DOC${SMOKE:+
 - **Smoke pós-merge:** $SMOKE}
 - Estado efetivo: \`done\` (derivado — o \`state.yaml\` do trunk fica em \`pr-open\`; G8/G9 constam aqui).
