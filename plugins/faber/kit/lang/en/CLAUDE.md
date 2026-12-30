@@ -57,7 +57,7 @@ The full flow (`clarification`, `blocked`, `cancelled`): ARCHITECTURE §6.2. Sto
 | G5 | Technical validation | CTO |
 | G6 | My review | **@@FABER_OWNER_NAME@@** |
 | G7 | Ready for PR | CTO |
-| G8 | Merge | **@@FABER_OWNER_NAME@@** (on GitHub) |
+| G8 | Merge | **@@FABER_OWNER_NAME@@** (on GitHub), or the contract (trunk only, §24) |
 | G9 | Done | CTO |
 
 Transition rules: no transition without `gate-check.sh` validating the artifacts of the destination state; every transition = a commit to `state.yaml` + a comment on the issue + the board moved by a script (no LLM); a regression to an earlier state only with a recorded reason; reopening a `done` demand creates a **new linked demand** and never reopens the original.
@@ -75,7 +75,7 @@ Read from `faber/config/faber.env` at the start of every command:
 
 **Bypass session** (`bypassPermissions`, with `FABER_BYPASS=on`): the hooks open no confirmation dialogs — only recording G1/G6/G8 still asks the Owner. A deny marked "(modo bypass)" is not an error to route around: record the blocked change as a pending item for the Owner, hand it over in the next gate's batch and carry on with the rest. Never look for another path to the same effect.
 
-**Autonomous mode** (`/faber-bypass`, ARCHITECTURE §24): with `faber/scripts/autonomy.sh status` at `AUTONOMY=on`, ask no questions and do not end the turn before G6 (or `blocked`); G1 is recorded `--by contract --delivery <delivery>`, and a doubt the contract does not answer blocks the demand, not the queue. G6 and G8 stay with the Owner.
+**Autonomous mode** (`/faber-bypass`, ARCHITECTURE §24): with `faber/scripts/autonomy.sh status` at `AUTONOMY=on`, ask no questions and do not end the turn before G6 (or `blocked`); G1 is recorded `--by contract --delivery <delivery>`, and a doubt the contract does not answer blocks the demand, not the queue. G6 stays with the Owner; after it, merging into the trunk goes only through `faber/scripts/merge-pr.sh`, if the contract allows it. Production is always the Owner's.
 
 In both modes the human gates stay human — they are never skipped and never self-approved. `/faber-incident`, `/faber-validate` and `/faber-pr` always stop where the gate is human.
 

@@ -56,7 +56,7 @@ Fluxo completo (`clarification`, `blocked`, `cancelled`): ARQUITETURA §6.2. Par
 | G5 | Validação técnica | CTO |
 | G6 | Minha Avaliação | **@@FABER_OWNER_NAME@@** |
 | G7 | Ready for PR | CTO |
-| G8 | Merge | **@@FABER_OWNER_NAME@@** (no GitHub) |
+| G8 | Merge | **@@FABER_OWNER_NAME@@** (no GitHub), ou contrato (só o trunk, §24) |
 | G9 | Done | CTO |
 
 Regras de transição: nenhuma transição sem `gate-check.sh` validar os artefatos do estado de destino; toda transição = commit em `state.yaml` + comentário na issue + board movido por script (sem LLM); regressão de estado só com motivo registrado; reabertura de `done` gera **nova demanda vinculada**, nunca reabre a original.
@@ -74,7 +74,7 @@ Lido de `faber/config/faber.env` no início de cada comando:
 
 **Sessão em bypass** (`bypassPermissions`, com `FABER_BYPASS=on`): os hooks não abrem diálogo de confirmação — só o registro de G1/G6/G8 ainda pede o Owner. Um deny marcado "(modo bypass)" não é erro a contornar: registre a mudança bloqueada como pendência para o Owner, entregue-a no batch do próximo gate e siga com o restante. Nunca tente outro caminho para o mesmo efeito.
 
-**Modo autônomo** (`/faber-bypass`, ARQUITETURA §24): com `faber/scripts/autonomy.sh status` em `AUTONOMY=on`, não faça perguntas nem encerre o turno antes do G6 (ou de `blocked`); o G1 é registrado `--by contract --delivery <entrega>`, e dúvida que o contrato não responde bloqueia a demanda, não a fila. G6 e G8 continuam do Owner.
+**Modo autônomo** (`/faber-bypass`, ARQUITETURA §24): com `faber/scripts/autonomy.sh status` em `AUTONOMY=on`, não faça perguntas nem encerre o turno antes do G6 (ou de `blocked`); o G1 é registrado `--by contract --delivery <entrega>`, e dúvida que o contrato não responde bloqueia a demanda, não a fila. G6 continua do Owner; depois dele, o merge no trunk é só pelo `faber/scripts/merge-pr.sh`, se o contrato autoriza. Produção é sempre do Owner.
 
 Em ambos os modos os gates humanos são humanos — nunca são pulados nem autoaprovados. `/faber-incident`, `/faber-validate` e `/faber-pr` param sempre onde o gate é humano.
 

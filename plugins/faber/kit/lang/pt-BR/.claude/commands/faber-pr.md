@@ -11,7 +11,7 @@ Executa o G7 e abre a **PR única** da demanda (§12/§18-G7): código e
 documentação (`@@FABER_SPECS_DIR@@/`) vão juntos, revisados no mesmo merge.
 Pré-condição: G6 aprovado por @@FABER_OWNER_NAME@@ (via `/faber-approve`) e
 estado `ready-for-pr`. Merge da PR (G8) é **sempre do Owner, no GitHub** — você
-nunca faz merge. Rode tudo no worktree da demanda, na `feature/TASK-XXX`.
+nunca faz merge, salvo o do trunk por contrato (passo 9). Rode tudo no worktree da demanda, na `feature/TASK-XXX`.
 
 1. **Confira os gates** no `state.yaml`: G1–G6 `approved`/`not-applicable`
    (autoaprovação em gate humano é impossível — mas confira). Pendência →
@@ -60,6 +60,9 @@ nunca faz merge. Rode tudo no worktree da demanda, na `feature/TASK-XXX`.
 8. **Reporte ao Owner** (CLAUDE.md §4, *Como falar com o Owner*): link da PR em
    1 linha + lembrete de que o merge (G8, "Create a merge commit") é dele;
    depois do merge, `/faber-approve TASK-XXX G8` fecha a demanda.
+9. **Só com `AUTONOMY=on` e `merge.automatic: true` no contrato** (§24): em vez de parar
+   no passo 8, vá à raiz e rode `faber/scripts/merge-pr.sh TASK-XXX`; ele confere,
+   mergeia no trunk e fecha a demanda. O que fazer com cada saída: `/faber-bypass`.
 
 Mudou algo depois da PR aberta (revisão, conflito)? A documentação é
 atualizada na **mesma branch**: volte o estado com motivo
@@ -68,5 +71,5 @@ fluxo até `ready-for-pr` de novo e refaça este comando — o doc-writer roda d
 novo (a consolidação anterior à volta não vale) e o `open-pr.sh` reusa a PR
 aberta.
 
-Este comando **sempre para** no passo 8 — o G8 é humano, em qualquer modo de
-interação.
+Sem esse contrato, este comando **sempre para** no passo 8 — o G8 é humano, em
+qualquer modo de interação.

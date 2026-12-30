@@ -34,6 +34,7 @@ You are the CTO. Argument: **$ARGUMENTS**. Rules: ARCHITECTURE §24.
    | Environment | the machine, confirmed by @@FABER_OWNER_NAME@@ and tested (below) |
    | Tests | unit, E2E, load (with a target), security, database and connection: required, or waived with a reason |
    | Deliveries | what goes into V1 (the MVP) and the next ones |
+   | Merge | `merge.automatic`: Faber merges into `@@FABER_TRUNK@@` when all is green, or only @@FABER_OWNER_NAME@@ does |
    | Accounts and secrets | external services; a secret only by the variable's **name**, never the value |
 
    - **Screens:** if there is an interface, ask for the screens. None yet? Suggest making
@@ -64,11 +65,18 @@ You are the CTO. Argument: **$ARGUMENTS**. Rules: ARCHITECTURE §24.
    where it still depends on the Owner. G1 goes by contract:
    `faber/scripts/gate-set.sh TASK-XXX G1 approved --by contract --delivery V1`.
    A doubt on the way: decide by the contract and the requirements and record it in
-   `decisions.md`. If neither answers it, the demand goes to `blocked` with the reason
+   `decisions.md`. After G6, follow `/faber-pr` up to the merge. If neither answers it, the demand goes to `blocked` with the reason
    and the next one starts; never stop the queue for one demand.
 
-**Still stops at the Owner in this version:** G6, merging the PR (G8) and
-`workflow-unlock.sh`. Say so before the "go ahead". Merging into the production branch is
+**Merge** (only with `merge.automatic: true`): from the root, `faber/scripts/merge-pr.sh
+TASK-XXX`. A BLOQUEIO over something you can solve inside the demand (branch behind, red CI):
+fix it and redo; the rest is left to the Owner, with the reason. Exit 3: wait for the CI
+(`gh pr checks <n> --watch`) and run it again; exit 4: run it again. `smoke: FALHOU` →
+nothing new is merged until the fix lands; if the fix fails, `merge-pr.sh TASK-XXX --undo
+--reason "..."` opens the PR that undoes the demand, and merging it is the Owner's.
+
+**Still stops at the Owner in this version:** G6, `workflow-unlock.sh` and any PR that
+`merge-pr.sh` refuses. Say so before the "go ahead". Merging into the production branch is
 always the Owner's.
 
 **Limits, in code:** with the mode on, H1/H2 deny SSH, copies and Docker to any machine

@@ -967,6 +967,11 @@ gh pr merge 12 --squash
 gh api -X PUT repos/o/r/pulls/5/merge
 gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc
 EOF
+while IFS= read -r c; do caso "merge-pr.sh passa (quem confere é ele): $c" pass h1 "$(jbash "$c")"; done <<'EOF'
+faber/scripts/merge-pr.sh TASK-1
+faber/scripts/merge-pr.sh TASK-1 --undo --reason "desfaz o merge na develop"
+EOF
+caso "merge-pr.sh não abre caminho para gh pr merge"   deny h1 "$(jbash 'faber/scripts/merge-pr.sh TASK-1 --check && gh pr merge 12 --merge')"
 caso "workflow-unlock com o modo ligado: deny"         deny h1 "$(jbash 'faber/scripts/workflow-unlock.sh TASK-1 --by owner')"
 caso "H2: contrato ativo"                              deny h2 "$(jedit 'faber/autonomy/contract.yaml')"
 caso "H2: ~/.ssh/config"                               deny h2 "$(jedit '/Users/x/.ssh/config')"

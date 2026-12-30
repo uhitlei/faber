@@ -321,7 +321,7 @@ Uma PR por fase, cada uma com casos de teste, textos em pt-BR e en, e bash 3.2.
 |---|---|---|
 | 0 | Reprodução | **Feita** (§2.1) |
 | 1 | `/faber-bypass`, levantamento, contrato, aprovador `contract`, restrição de SSH, evidência protegida | **Feita** (§10.1). G1 passa só com contrato válido; editar o contrato o invalida; host fora dele é negado |
-| 2 | `merge-pr.sh` com tag de retorno | Cada recusa da §6 tem um caso; a `main` nunca é aceita; um revert é provado |
+| 2 | `merge-pr.sh` com tag de retorno | **Feita** (§10.2). Cada recusa da §6 tem um caso; a `main` nunca é aceita; um revert é provado |
 | 3 | `next.sh`, `autonomy-run.sh`, textos cientes do modo | Três demandas seguidas sem interação; uma bloqueada não para as outras |
 | 4 | Ambiente nesta máquina ou remoto no `local-env.sh` | O mesmo projeto sobe nos dois |
 | 5 | `delivery.sh`, testes por entrega, triagem de ajustes | V1 em homologação enquanto a V2 avança |
@@ -342,6 +342,19 @@ A Fase 3 ainda precisa responder como o motor detecta limite de uso e retoma.
   antes: sem contrato, o H1 não restringe SSH.
 - **"Esta máquina" não tem isolamento**, só a regra escrita. Fica para a Fase 4.
 - **`docker context` já trocado antes do "pode ir"** não é percebido pelo H1.
+
+### 10.2 Fase 2: o que ficou diferente do desenho
+
+- **O contrato precisa dizer `merge.automatic: true`.** Quem deu o "pode ir" na 2.1.0
+  aprovou um texto em que o merge era do Owner; atualizar o Faber não muda isso.
+- **O G6 continua do Owner**, então o merge automático começa depois dele. O G6 por
+  contrato vem com a validação por entrega (Fase 5).
+- **A volta tem script** (`--undo`): abre a PR do revert e mantém o registro da demanda. O
+  merge dessa PR é do Owner.
+- **A fila ainda não congela por código** quando o smoke falha: é regra do comando até a
+  Fase 3.
+- **O rollback da migration é conferido pela presença** no arquivo, não pela qualidade: essa
+  revisão é do `db-guardian`.
 
 **Prova final:** um projeto de exemplo vai do "pode ir" até V1 em homologação e V2 em
 andamento, sem nenhuma pergunta no meio e com um ajuste do Owner tratado.
