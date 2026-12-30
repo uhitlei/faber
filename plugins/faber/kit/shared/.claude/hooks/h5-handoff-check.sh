@@ -6,10 +6,15 @@
 # arquivo (relativo à pasta da demanda ou à raiz do repo), caminho@<8 hex do
 # sha256 do conteúdo>; o resto entra como texto. Mesmas entradas com o mesmo
 # conteúdo = mesma assinatura (conta para o limite); conteúdo novo, não conta.
-# Demanda certa: quando a transcrição do subagente (agent_transcript_path) cita
-# faber/tasks/TASK-N/, só os handoffs dessas demandas valem; sem isso, o mais
+# Demanda certa: em branch feature/TASK-N, só os handoffs da TASK-N valem. A
+# data do arquivo e a transcrição não bastam: integrar o trunk (ou criar o
+# worktree) regrava os handoffs das demandas já mergeadas com data de agora, e o
+# subagente cita as pastas delas ao resolver conflito. Fora de branch de demanda,
+# valem as que a transcrição (agent_transcript_path) cita; sem isso, o mais
 # recente de qualquer demanda. A invocação também grava `model` (o último
 # "model":"claude-…" da transcrição, se houver) e `lane` do state (fast|full).
+# Handoff já registrado não grava nada: a linha repetida no log.md sujava a
+# árvore depois de pr-open, quando nada mais pode ser commitado.
 # Handoff INVÁLIDO = bloqueia o encerramento UMA vez (stop_hook_active evita
 # loop). Handoff AUSENTE = aviso apenas (o hook não sabe se o subagente que
 # parou era da fábrica — o CTO julga).
@@ -17,7 +22,7 @@ TMP=$(mktemp) || exit 0
 trap 'rm -f "$TMP"' EXIT
 cat > "$TMP"
 python3 - "$TMP" <<'PYEOF'
-import glob, hashlib, json, os, re, sys, time
+import glob, hashlib, json, os, re, subprocess, sys, time
 from datetime import datetime
 
 try:
@@ -38,7 +43,14 @@ try:
         transcrito = f.read()
 except Exception:
     transcrito = ""      # sem transcrição: não dá para saber a demanda nem o modelo
-suas = set(re.findall(r"faber/tasks/(TASK-\d+)/", transcrito))
+try:
+    branch = subprocess.run(["git", "-C", cwd, "branch", "--show-current"],
+                            capture_output=True, text=True, timeout=5).stdout.strip()
+except Exception:
+    branch = ""
+da_branch = re.fullmatch(r"feature/(TASK-\d+)", branch)
+suas = ({da_branch.group(1)} if da_branch
+        else set(re.findall(r"faber/tasks/(TASK-\d+)/", transcrito)))
 modelos = re.findall(r'"model"\s*:\s*"(claude-[^"]+)"', transcrito)
 recentes = [p for p in glob.glob(os.path.join(base, "TASK-*", "handoffs", "*.md"))
             if agora - os.path.getmtime(p) < JANELA
@@ -101,22 +113,21 @@ try:
         st = yaml.safe_load(open(state_path)) or {}
         invs = st.get("invocations") or []
         nome_handoff = os.path.basename(ultimo)
-        if not any(i.get("handoff") == nome_handoff for i in invs if isinstance(i, dict)):
-            inv = {"agent": d.get("from_agent"), "at": agora_iso,
-                   "input": assinatura(d.get("inputs_consumed") or []) or nome_handoff,
-                   "handoff": nome_handoff}
-            if modelos:
-                inv["model"] = modelos[-1]   # o último que respondeu (auditoria Sonnet/Opus)
-            inv["lane"] = "fast" if st.get("lane") == "fast" else "full"
-            invs.append(inv)
-            st["invocations"] = invs
-            # grava inteiro ou nada: falha no meio não trunca o state.yaml
-            with open(state_path + ".tmp", "w", encoding="utf-8") as f:
-                yaml.safe_dump(st, f, allow_unicode=True, sort_keys=False)
-            os.replace(state_path + ".tmp", state_path)
-            registrado = "state.yaml + log"
-        else:
-            registrado = "já registrado (dedupe) + log"
+        if any(i.get("handoff") == nome_handoff for i in invs if isinstance(i, dict)):
+            sys.exit(0)      # já registrado: nada novo aconteceu, nada a gravar
+        inv = {"agent": d.get("from_agent"), "at": agora_iso,
+               "input": assinatura(d.get("inputs_consumed") or []) or nome_handoff,
+               "handoff": nome_handoff}
+        if modelos:
+            inv["model"] = modelos[-1]   # o último que respondeu (auditoria Sonnet/Opus)
+        inv["lane"] = "fast" if st.get("lane") == "fast" else "full"
+        invs.append(inv)
+        st["invocations"] = invs
+        # grava inteiro ou nada: falha no meio não trunca o state.yaml
+        with open(state_path + ".tmp", "w", encoding="utf-8") as f:
+            yaml.safe_dump(st, f, allow_unicode=True, sort_keys=False)
+        os.replace(state_path + ".tmp", state_path)
+        registrado = "state.yaml + log"
 except Exception:
     pass
 try:

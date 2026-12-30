@@ -17,8 +17,20 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - **The way back.** Each automatic merge is preceded by the tag `faber/before-TASK-XXX`,
   and `merge-pr.sh TASK-XXX --undo --reason "..."` opens a PR that reverts only that demand.
 
-**Upgrading.** A contract approved in 2.1.0 has no `merge.automatic` and keeps the merge
-with the Owner. To turn it on, add the key and give a new "go ahead" (`/faber-bypass`).
+### Fixed
+- **H5 no longer writes into another task's folder.** On a `feature/TASK-N` branch it now
+  reads only TASK-N's handoffs. It used to trust the file date and the transcript: after
+  integrating the trunk, git rewrites the handoffs of already merged tasks with today's
+  date, and the subagent cites their folders while solving conflicts, so H5 appended to
+  their `log.md` and `state.yaml` and left the tree dirty. `open-pr.sh` and
+  `close-task.sh` then refused to run.
+- **An already recorded handoff writes nothing.** H5 used to append a "dedupe" line to
+  `log.md` on every stop, which also dirtied the task itself after `pr-open`.
+
+**Upgrading.** `h5-handoff-check.sh` changed: an existing installation needs
+`install.sh --force` or a manual diff. A contract approved in 2.1.0 has no
+`merge.automatic` and keeps the merge with the Owner. To turn it on, add the key and
+give a new "go ahead" (`/faber-bypass`).
 
 ## [2.1.0] — autonomy contract, one PR per task, stricter guardrails
 
