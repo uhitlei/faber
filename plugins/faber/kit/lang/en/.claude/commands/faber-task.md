@@ -45,7 +45,8 @@ Do this in order — the mechanics belong to the scripts, never to hand:
      subagent — minimum contract (the type plus the paths of the feature specs
      cited under `@@FABER_SPECS_DIR@@/features/`) — to produce `spec.md` through
      the `spec-task` skill. In parallel, `qa` (Mode 1) and, if there is UI
-     impact, `product-designer` (Mode 1).
+     impact, `product-designer` (Mode 1): `design.md` and, for a new screen or a
+     redesign, `design-preview.html`.
    - A **technical** demand (`tech-debt`/`infra`/`security`/`database`/`docs`):
      the CTO or the `senior-developer` specifies it directly with the
      `spec-task` skill (the PO is skipped — §14).
@@ -71,6 +72,7 @@ Do this in order — the mechanics belong to the scripts, never to hand:
   requirements-readiness) → `gate-set.sh TASK-XXX G2 approved --by cto` →
   `transition.sh TASK-XXX ready-for-dev`. Only then stop and ask for **G1** in a
   single batch (CLAUDE.md §4: the DoR in 1 line, the path of `refinement.md`, the
+  path of `design-preview.html` for the Owner to open, if there is one, the
   risks and trade-offs that need a decision). A critical doubt
   along the way → `clarification`, and stop (that is the exception that always
   stops).

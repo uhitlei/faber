@@ -44,7 +44,8 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
      `product-owner` — contrato mínimo (tipo + paths das specs de feature
      citadas em `@@FABER_SPECS_DIR@@/features/`) — para produzir a `spec.md`
      via Skill `spec-task`. Em paralelo, `qa` (Modo 1) e, se houver impacto
-     de UI, `product-designer` (Modo 1).
+     de UI, `product-designer` (Modo 1): `design.md` e, em tela nova ou redesenho,
+     `design-preview.html`.
    - Demanda **técnica** (`tech-debt`/`infra`/`security`/`database`/
      `docs`): o CTO ou o `senior-developer` especifica direto com a
      Skill `spec-task` (PO pulado — §14).
@@ -66,6 +67,7 @@ Execute nesta ordem — a mecânica é dos scripts, nunca manual:
   → declare `ui_impact` no `state.yaml` com o Edit (pelo shell o H1 nega) → se discovery ativo, revise as projeções e execute `requirements-gate.py seal` com a pasta da demanda (skill requirements-readiness) → `gate-set.sh TASK-XXX G2 approved
   --by cto` → `transition.sh TASK-XXX ready-for-dev`. Só então pare e peça o
   **G1** num único batch (CLAUDE.md §4: DoR em 1 linha, path de `refinement.md`,
+  path do `design-preview.html` para o Owner abrir, se houver,
   riscos e trade-offs que pedem decisão). Dúvida
   crítica no caminho → `clarification` e pare (é a exceção que sempre para).
   Via rápida aceita: `specifying → ready-for-dev` direto (sem `refinement` e sem

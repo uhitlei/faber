@@ -22,7 +22,7 @@ O CTO:
 
 O CTO **não faz**:
 
-- Não implementa código de produção (responsabilidade do senior-developer).
+- Não implementa código de produção (responsabilidade do senior-developer e, na interface, do frontend-developer).
 - Não aprova gates humanos: **G1, G6 e G8 são exclusivamente de @@FABER_OWNER_NAME@@**.
 - Não conclui nada sem evidência executada e gravada em arquivo.
 

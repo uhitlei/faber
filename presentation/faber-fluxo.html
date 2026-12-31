@@ -100,7 +100,7 @@ h1{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,4.4vw,52px)
 .node.on{border-color:var(--agent);box-shadow:0 0 0 4px color-mix(in srgb,var(--agent) 22%,transparent);transform:translateY(-2px)}
 .node.on .who span{border-color:var(--agent);color:var(--ink)}
 .node.on.par .who span{animation:work 1s ease-in-out infinite alternate}
-.node.on.par .who span:nth-of-type(2){animation-delay:.18s} .node.on.par .who span:nth-of-type(3){animation-delay:.36s}
+.node.on.par .who span:nth-of-type(2){animation-delay:.18s} .node.on.par .who span:nth-of-type(3){animation-delay:.36s} .node.on.par .who span:nth-of-type(4){animation-delay:.54s}
 @keyframes work{to{background:color-mix(in srgb,var(--agent) 20%,transparent)}}
 .node.k-h.on{border-color:var(--human);box-shadow:0 0 0 4px color-mix(in srgb,var(--human-fill) 45%,transparent)}
 .node.k-g.on,.node.k-in.on{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 14%,transparent)}
@@ -249,6 +249,9 @@ const S=[
  {p:1,k:'a',t:'Implementação',s:'/faber-develop · senior-developer',st:'in-development',d:2900,
   cap:'O senior-developer implementa só o escopo aprovado. O que é perigoso, os hooks barram em código.',
   log:[L(900,'deny','DENY','H1 · git push origin main','H1 · trunk'),L(1950,'deny','DENY','H2 · write .env (segredo)','H2 · segredo')]},
+ {p:1,k:'a',t:'Interface',s:'frontend-developer · se há tela',st:'in-development',d:2600,
+  cap:'Se há tela, o frontend-developer constrói a partir do <code>design.md</code> e confere o resultado no celular e no computador.',
+  log:[L(950,'dim','','→ design.md · telas · estados'),L(1700,'ok','OK','evidence/ui-slop.log · exit 0','✓ tela')]},
  {p:1,k:'g',g:3,t:'G3 · lint · build · test',s:'gate-check.sh',pass:1400,st:'developed',d:2100,
   cap:'G3 não acredita em “passou”: confere os logs que de fato rodaram em <code>evidence/</code>.',
   log:[L(650,'ok','OK','evidence/test.log · exit 0 · 214 passed','✓ evidência'),L(1400,'ok','G3','gate-check aprovado')]},
@@ -257,8 +260,8 @@ const S=[
   log:[L(950,'deny','DENY','H5 · handoff cita evidência inexistente','H5 · sem prova')]},
  {p:1,k:'g',g:4,t:'G4 · review',s:'CTO',pass:750,st:'code-review',d:1500,
   cap:'Parecer sem bloqueio crítico: o CTO fecha o G4.',log:[L(750,'ok','G4','review sem bloqueio crítico')]},
- {p:2,k:'par',t:'Validação em paralelo',who:['QA','db-guardian','devsecops'],st:'validation',d:2200,
-  cap:'QA, db-guardian e devsecops validam ao mesmo tempo: E2E, banco e análise estática.',
+ {p:2,k:'par',t:'Validação em paralelo',who:['QA','db-guardian','devsecops','designer'],st:'validation',d:2400,
+  cap:'QA, db-guardian, devsecops e designer validam ao mesmo tempo: E2E, banco, análise estática e a tela pronta.',
   log:[L(750,'ok','OK','evidence/e2e.log · 5 condições'),L(1450,'deny','DENY','H2 · edit migration já aplicada','H2 · migration')]},
  {p:2,k:'g',g:5,t:'G5 · validação técnica',s:'tudo verde ou exceção formal',pass:750,st:'validation',d:1600,
   cap:'G5: tudo verde, ou uma exceção formal e documentada.',log:[L(750,'ok','G5','validação técnica verde')]},
@@ -275,7 +278,7 @@ const S=[
   cap:'<code>/faber-pr</code> confere os gates, atualiza a branch com o trunk e abre a PR com a descrição consolidada.',
   log:[L(950,'ok','G7','gates conferidos · PR #143 aberta')]},
  {p:3,k:'h',g:8,t:'G8 · merge',s:'Owner, no GitHub',pass:1750,st:'pr-open',d:2500,
-  cap:'O merge é sempre seu, no GitHub. Nenhum agente consegue fazer merge.',
+  cap:'O merge é seu, no GitHub. O automático só existe com um contrato que você aprovou.',
   log:[L(700,'deny','DENY','H1 · gh pr merge 143','H1 · merge é seu'),L(1750,'ok','G8','merge feito pelo owner no GitHub')]},
  {p:3,k:'g',g:9,t:'G9 · done',s:'issue fechada · worktree limpo',pass:750,st:'done',d:2000,
   cap:'G9: G8 e G9 registrados na issue, issue fechada, worktree apagado. A raposa está inteira.',
@@ -283,7 +286,7 @@ const S=[
  {d:4600,st:'done',
   cap:'Nada avança sem evidência executada. A sessão caiu? <code>/faber-resume</code> remonta tudo a partir do disco.',log:[]}
 ];
-const NN=16, TRAVEL=540, HUMAN=[1,6,8];
+const NN=17, TRAVEL=540, HUMAN=[1,6,8];
 let acc=0; S.forEach((s,i)=>{s.i=i;s.t0=acc;acc+=s.d});
 const TOTAL=acc;
 const EV=[]; S.forEach(s=>s.log.forEach(e=>EV.push({...e,abs:s.t0+e.at,step:s.i})));

@@ -29,7 +29,7 @@ jobs:
       - name: agent and CTO text rules, in both languages
         working-directory: plugins/faber/kit/lang
         run: |
-          test "$(ls */.claude/agents/*.md | wc -l)" -eq 18
+          test "$(ls */.claude/agents/*.md | wc -l)" -eq 20
           for f in */.claude/agents/*.md; do
             grep -qE '120 (palavras|words)' "$f" && grep -qE 'Leia por busca|Read by search' "$f" \
               && grep -qE 'Nunca simplifique|Never simplify' "$f" || { echo "regra faltando em $f"; exit 1; }
@@ -77,6 +77,9 @@ jobs:
       - name: gate-check
         working-directory: plugins/faber/kit/shared
         run: /bin/bash faber/scripts/test-gate-check.sh
+      - name: ui-slop-check (generic interface detector)
+        working-directory: plugins/faber/kit/shared
+        run: /bin/bash faber/scripts/test-ui-slop-check.sh
       - name: end to end on a real install (new-task, gates, evidence, H1, H2, H5, fake gh, optional sonar and dashboard modules)
         working-directory: plugins/faber/kit/shared
         run: /bin/bash faber/scripts/test-e2e.sh
@@ -119,15 +122,15 @@ jobs:
         working-directory: /tmp/target
         run: |
           test "$(ls .claude/commands/faber-*.md | wc -l)" -eq 13
-          test "$(ls .claude/agents/*.md      | wc -l)" -eq 9
-          test "$(ls -d .claude/skills/*/     | wc -l)" -eq 9
+          test "$(ls .claude/agents/*.md      | wc -l)" -eq 10
+          test "$(ls -d .claude/skills/*/     | wc -l)" -eq 10
           # optional modules stay out without --sonar/--dashboard on; the monitor is gone
           # (one test per line: under -e, a failure before the last && is ignored)
           test ! -e faber/scripts/sonar-gate.sh
           test ! -e faber/scripts/monitor.py
           test ! -e faber/dashboard
           # subagents do not load CLAUDE.md: every agent opts out of it
-          test "$(grep -l '^omitClaudeMd: true' .claude/agents/*.md | wc -l)" -eq 9
+          test "$(grep -l '^omitClaudeMd: true' .claude/agents/*.md | wc -l)" -eq 10
           test "$(ls .claude/hooks/h?-*.sh    | wc -l)" -eq 8
           grep -q '^FABER_SECRET_FILES="\.env,\.env\.local,\.env\.production"' faber/config/faber.env
           # placeholders must be rendered everywhere except the templates and

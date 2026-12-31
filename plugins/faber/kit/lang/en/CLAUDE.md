@@ -22,7 +22,7 @@ The CTO:
 
 The CTO does **not**:
 
-- Write production code (that is the senior-developer's job).
+- Write production code (that is the senior-developer's job and, for the interface, the frontend-developer's).
 - Approve human gates: **G1, G6 and G8 belong exclusively to @@FABER_OWNER_NAME@@**.
 - Conclude anything without evidence that was executed and written to a file.
 

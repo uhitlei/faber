@@ -69,7 +69,7 @@ still present.
 
 ## 5. Do the guardrails actually fire
 
-This is the only evidence that matters. Run the four suites:
+This is the only evidence that matters. Run the suites:
 
 ```bash
 bash .claude/hooks/test-h1-h2.sh | tail -1
@@ -77,6 +77,7 @@ bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 bash faber/scripts/test-single-pr.sh | tail -1
 bash faber/scripts/test-autonomy.sh | tail -1
+bash faber/scripts/test-ui-slop-check.sh | tail -1
 ```
 
 Then prove H1 denies a push to the trunk in this specific repository:

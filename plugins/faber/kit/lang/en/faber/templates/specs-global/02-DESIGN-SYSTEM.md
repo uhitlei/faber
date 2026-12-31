@@ -48,3 +48,14 @@
 | Where | Reason |
 |---|---|
 | {{... or "none"}} | {{e.g. a third party's brand colour}} |
+
+## 9. Visual direction
+
+<!-- Written by the product-designer (the frontend-craft skill) on the first demand
+     with a screen, and approved at G1. While it has {{...}}, the project has no direction. -->
+
+- **Subject and audience:** {{what it is, for whom, where and how it is used}}
+- **Palette and roles:** {{4 to 6 colours, where they came from, which one dominates}}
+- **Typography:** {{families, licence, roles}}
+- **Signature:** {{the single memorable gesture}}
+- **Refusals:** {{what this product never does}}

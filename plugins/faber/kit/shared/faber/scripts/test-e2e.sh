@@ -199,8 +199,8 @@ MAIN7=$(git -C "$R7" rev-parse main); run instala "$R7" --force
 # ── módulos opcionais (plugins/faber/optional/): sonar e dashboard ─────────
 echo "== módulos opcionais =="
 SK=$(ls -d .claude/skills/*/ | wc -l | tr -d ' ')
-{ [ "$SK" = 9 ] && [ -z "$(ls $S/sonar-* 2>/dev/null)" ] && [ ! -e faber/dashboard ] && grep -q '^FABER_SONAR="off"' faber/config/faber.env; } \
-  && ok "sem flags: 9 skills, nem sonar-* nem faber/dashboard, FABER_SONAR=off" || bad "instalação sem módulos" "skills=$SK $(ls $S/sonar-* faber/dashboard 2>&1 | head -3)"
+{ [ "$SK" = 10 ] && [ -z "$(ls $S/sonar-* 2>/dev/null)" ] && [ ! -e faber/dashboard ] && grep -q '^FABER_SONAR="off"' faber/config/faber.env; } \
+  && ok "sem flags: 10 skills, nem sonar-* nem faber/dashboard, FABER_SONAR=off" || bad "instalação sem módulos" "skills=$SK $(ls $S/sonar-* faber/dashboard 2>&1 | head -3)"
 RM="$W/modulos"; mkdir -p "$RM"
 run instala "$RM" --sonar on --dashboard on
 { [ $RC -eq 0 ] && sem_erro_de_shell "$OUT"; } && ok "--sonar on --dashboard on: install.sh sai 0" || bad "--sonar on --dashboard on: install.sh" "rc=$RC $(printf '%s' "$OUT" | tail -5)"

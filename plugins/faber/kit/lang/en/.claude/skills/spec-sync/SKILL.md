@@ -18,6 +18,7 @@ after the merge. Something changed later? Update it on the same branch.
 | An existing feature | `@@FABER_SPECS_DIR@@/features/NN-name/SPEC.md` |
 | Database / security / deployment… | the matching global spec in `@@FABER_SPECS_DIR@@/global/` |
 | A flow or model that changed | the `.mmd` source in `@@FABER_SPECS_DIR@@/assets/diagrams/` (plus the `.png` render) |
+| A new visual direction (`design.md`) | `@@FABER_SPECS_DIR@@/global/02-DESIGN-SYSTEM.md` §9 and the token table |
 
 ## The RFC pattern (canonical order — proportional)
 
@@ -43,7 +44,8 @@ business rules · 10. Edge cases · 11. Security · 12. Performance · 13. Tests
    feature's traceable history.
 4. **Diagrams:** if a flow or model changed, update the matching `.mmd` (the
    source); do **not** edit the `.png` by hand (it is a render). A new diagram →
-   `assets/diagrams/NN-name.mmd`.
+   `assets/diagrams/NN-name.mmd`,
+   following `.claude/skills/frontend-craft/references/diagrams.md`.
 5. **Glossary / Open questions:** promote new terms; **close** the open questions
    the demand resolved.
 6. Consolidate **only what is recorded** (decisions, evidence) — a doubt goes to
