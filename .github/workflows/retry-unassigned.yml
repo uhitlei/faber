@@ -1,0 +1,56 @@
+name: Retry unassigned runners
+
+# GitHub cancels a job after 15 minutes when no hosted runner picks it up; for
+# macOS arm64 that happens often. The job runs zero steps, so nothing was tested.
+# This workflow asks for those jobs again. It never retries a job that ran and
+# failed, and it never turns a red run green by itself: the same jobs have to pass.
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions:
+  actions: write   # gh run rerun; the job checks out no code
+
+concurrency:
+  group: retry-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: rerun the jobs that no runner picked up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          MAX_ATTEMPTS: 5
+          PAUSE: 600
+          POLL: 60
+        run: |
+          # shellcheck disable=SC2016  # $bad is a jq variable
+          while :; do
+            read -r status conclusion attempt < <(gh api "repos/$REPO/actions/runs/$RUN" \
+              --jq '[.status, .conclusion // "none", .run_attempt] | join(" ")')
+            if [ "$status" != completed ]; then sleep "$POLL"; continue; fi
+            if [ "$conclusion" != failure ]; then echo "attempt $attempt: $conclusion"; exit 0; fi
+            # bad = every job that did not pass; unassigned = the ones that never got a runner
+            read -r bad unassigned < <(gh api "repos/$REPO/actions/runs/$RUN/attempts/$attempt/jobs?per_page=100" --jq '
+              [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] as $bad
+              | [($bad | length),
+                 ([$bad[] | select(.conclusion == "cancelled" and (.steps | length) == 0
+                                   and (.runner_name // "") == "")] | length)]
+              | join(" ")')
+            echo "attempt $attempt: $bad job(s) not passed, $unassigned without a runner"
+            if [ "$bad" -eq 0 ] || [ "$bad" -ne "$unassigned" ]; then
+              echo "a job ran and failed: not retrying"; exit 0
+            fi
+            if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+              echo "::error::still no runner after $attempt attempts"; exit 1
+            fi
+            sleep "$PAUSE"
+            gh run rerun "$RUN" -R "$REPO" --failed
+            sleep "$POLL"
+          done
