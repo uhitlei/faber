@@ -207,7 +207,8 @@ caso "inputs_consumed ausente bloqueia"                block "$(h5)"
 caso "bloqueio cita o modelo de handoff"               sim "$(printf '{"hook_event_name":"SubagentStop","cwd":"%s"}' "$SB" | "$SH" "$H5" 2>/dev/null | grep -q 'faber/templates/handoff.template.md' && echo sim)"
 rm -f "$DEM/handoffs/05-senior-developer-to-cto.md"
 
-echo "== H5 — handoff de outra demanda não entra na conta deste subagente =="
+echo "== H5 — fora de branch de demanda: vale a transcrição, depois o mais recente =="
+git -C "$SB" checkout -q -b develop
 demanda "$TASKS" TASK-9
 handoff "$DEM" 06
 handoff "$TASKS/TASK-9" 01 evidence/99-nao-existe.log     # mais recente, inválido, de OUTRA demanda
@@ -216,6 +217,23 @@ echo '{"type":"user","message":"leia faber/tasks/TASK-7/spec.md e grave faber/ta
 caso "transcrição cita só TASK-7: valida o da TASK-7"  pass "$(h5 "$TR")"
 caso "…e registra a invocação da TASK-7"               5 "$(inv 'len(i)')"
 caso "sem transcrição: vale o mais recente (TASK-9)"   block "$(h5)"
+
+echo "== H5 — em branch de demanda, a demanda vem da branch, não da data nem da transcrição =="
+git -C "$SB" checkout -q feature/TASK-7
+# como depois de integrar o trunk: o handoff da TASK-9 fica com data de agora
+handoff "$TASKS/TASK-9" 02
+echo 'faber/tasks/TASK-7/spec.md; conflito em faber/tasks/TASK-9/log.md' > "$TR"
+A9=$(cat "$TASKS/TASK-9/state.yaml" "$TASKS/TASK-9/log.md" 2>/dev/null); N=$(inv 'len(i)')
+caso "transcrição cita as duas: valida"                pass "$(h5 "$TR")"
+caso "sem transcrição: valida"                         pass "$(h5)"
+caso "a TASK-9 fica intacta"                           "$A9" "$(cat "$TASKS/TASK-9/state.yaml" "$TASKS/TASK-9/log.md" 2>/dev/null)"
+handoff "$DEM" 06b
+git -C "$SB" add -A && git -C "$SB" commit -qm "chore: handoff commitado antes da parada"
+caso "handoff novo já commitado: valida"               pass "$(h5 "$TR")"
+caso "…e registra a invocação"                         "$((N + 1))" "$(inv 'len(i)')"
+git -C "$SB" add -A && git -C "$SB" commit -qm "chore: invocação registrada"
+caso "segunda parada com o mesmo handoff: valida"      pass "$(h5 "$TR")"
+caso "…e a árvore continua limpa (log.md inclusive)"   "" "$(git -C "$SB" status --porcelain)"
 
 echo "== H5 — model da transcrição e lane do state entram na invocação =="
 handoff "$DEM" 07

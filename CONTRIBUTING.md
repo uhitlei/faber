@@ -49,7 +49,7 @@ packs, keeping the contract keys byte-identical between them.
 ```bash
 cd plugins/faber/kit/shared
 bash .claude/hooks/test-h1-h2.sh            # 966 cases
-bash .claude/hooks/test-hooks-state.sh      # 97 cases: H2 on state.yaml, H4, H5, H6 and H8
+bash .claude/hooks/test-hooks-state.sh      # 104 cases: H2 on state.yaml, H4, H5, H6 and H8
 bash faber/scripts/test-gate-check.sh       # 115 cases
 bash faber/scripts/test-single-pr.sh        # 60 cases: one PR per task, derived done, closing
 bash faber/scripts/test-autonomy.sh         # 117 cases: autonomy contract, G1 by contract, automatic merge
