@@ -1,5 +1,5 @@
 ---
-description: The post-G1 development flow — implementation (senior-developer), G3, a frozen diff, a clean-context review, G4, and technical validation G5 (QA ∥ db-guardian ∥ devsecops)
+description: The post-G1 development flow — implementation (senior-developer and, with a screen, frontend-developer), G3, a frozen diff, a clean-context review, G4, and technical validation G5 (QA ∥ db-guardian ∥ devsecops ∥ product-designer)
 argument-hint: TASK-XXX
 ---
 
@@ -24,6 +24,11 @@ worktree.
    pass `model: "sonnet"` in the Agent call; after a failed G3 (the transition to
    `developed` blocked) or a `blocked` review, the following calls go with
    `model: "opus"`.
+   **With a new screen, a redesign or a visual change** (`ui_impact: true`): the interface
+   belongs to the `frontend-developer`, with the paths to `spec.md`, `refinement.md` and
+   `design.md`. There is backend work → `senior-developer` first (say in the contract that
+   the screen is not its job) and the `frontend-developer` after, never together; interface
+   only → only the `frontend-developer`. Check that `screens/` has captures before moving on.
 
 2. **Developed + G3:**
    - `faber/scripts/transition.sh TASK-XXX developed`
@@ -66,6 +71,8 @@ worktree.
      `e2e-runner` skill when `ui_impact: true` (evidence of the command run
      **directly**, with no pipe);
    - `db-guardian` (Mode 2) if the demand touches the database;
+   - `product-designer` (Mode 2) if the `frontend-developer` worked on it: `spec.md`,
+     `design.md` and the paths in `screens/`. `rejected` in `design-review.md` = a red G5;
    - `devsecops` (Role 2): Sonar through the `sonar-gate` skill when
      `FABER_SONAR=on`; otherwise the branch CI:
      `faber/scripts/evidence.sh TASK-XXX ci-branch -- gh run list --branch feature/TASK-XXX --limit 3`

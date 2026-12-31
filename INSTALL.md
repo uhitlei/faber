@@ -148,10 +148,10 @@ What lands in your repository:
 CLAUDE.md              # the CTO's constitution (a previous one is preserved as section 9)
 .claude/
   settings.json        # permissions + hooks + concise output style (merged, not overwritten, if one existed)
-  agents/   (9)        # business-analyst · product-owner · senior-developer · code-reviewer
-                       # qa · devsecops · doc-writer · db-guardian · product-designer
-  skills/   (9)        # requirements-discovery · requirements-readiness · spec-task · evidence
-                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check
+  agents/   (10)       # business-analyst · product-owner · senior-developer · code-reviewer
+                       # qa · devsecops · doc-writer · db-guardian · product-designer · frontend-developer
+  skills/   (10)       # requirements-discovery · requirements-readiness · spec-task · evidence
+                       # spec-sync · migration-safe · local-env · e2e-runner · design-system-check · frontend-craft
                        # + sonar-gate (optional, --sonar on)
   commands/ (13)       # /faber-init /faber-bypass /faber-task /faber-bug /faber-spike /faber-incident /faber-discovery
                        # /faber-status /faber-resume /faber-approve /faber-develop /faber-validate /faber-pr
@@ -175,10 +175,11 @@ bash .claude/hooks/test-hooks-state.sh    # 97 cases: H2 on state.yaml, H4, H5, 
 bash faber/scripts/test-gate-check.sh     # 115 cases: transitions the gate lets through and blocks
 bash faber/scripts/test-single-pr.sh      # 60 cases: one PR per task, derived done, closing
 bash faber/scripts/test-autonomy.sh       # 117 cases: autonomy contract, G1 by contract, automatic merge
+bash faber/scripts/test-ui-slop-check.sh  # 35 cases: signs of a generic interface
 python3 faber/scripts/test-requirements.py # 21 cases (requirements readiness)
 ```
 
-All five must be green (with `--sonar on`, `faber/scripts/test-sonar-gate.sh`
+All must be green (with `--sonar on`, `faber/scripts/test-sonar-gate.sh`
 too). They build throwaway sandboxes and never touch your
 repository. If one fails, the factory is not ready — read the output, do not
 proceed.

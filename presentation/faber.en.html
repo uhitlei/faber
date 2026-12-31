@@ -165,8 +165,8 @@ kbd{font-family:var(--f-mono);border:1px solid var(--line);border-bottom-width:2
 .verdict .chip{border-color:var(--ok);color:var(--ok)}
 
 /* 6 · hooks */
-.hooks{display:flex;flex-direction:column;gap:6px}
-.hooks li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:6px 10px;border-left:3px solid var(--line);transition:border-color .3s,background .3s}
+.hooks{display:flex;flex-direction:column;gap:3px}
+.hooks li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:1px 12px;padding:3px 10px;border-left:3px solid var(--line);transition:border-color .3s,background .3s}
 .hooks li b{font-family:var(--f-display);font-weight:900;font-size:1.5rem;line-height:1;grid-row:span 2}
 .hooks li span{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);letter-spacing:.04em}
 .hooks li p{font-size:var(--fs-small);line-height:1.35}
@@ -174,7 +174,8 @@ kbd{font-family:var(--f-mono);border:1px solid var(--line);border-bottom-width:2
 .hooks li.hit.ask{border-color:var(--human-fill);background:color-mix(in srgb,var(--human-fill) 14%,transparent)}
 
 /* 7 · team */
-.team{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));gap:10px}
+.team{display:grid;grid-template-columns:minmax(0,5fr) repeat(12,minmax(0,1fr));gap:10px}
+.team .ag{grid-column:span 4} .team .ag.c4{grid-column:span 3}
 .team .cto{grid-column:1;grid-row:1 / span 3;background:var(--ink);color:var(--paper);border-color:var(--ink);justify-content:space-between}
 .team .cto .role{color:color-mix(in srgb,var(--paper) 78%,var(--ink))}
 .team .cto .chip{border-color:color-mix(in srgb,var(--paper) 40%,var(--ink));color:var(--paper)}
@@ -184,7 +185,7 @@ kbd{font-family:var(--f-mono);border:1px solid var(--line);border-bottom-width:2
 .team .cto h3{font-family:var(--f-display);font-weight:900;font-size:clamp(3rem,6vw,5rem);line-height:.85}
 .team .cto .role{font-size:var(--fs-body);max-width:34ch}
 .ag .chips{display:flex;gap:6px;flex-wrap:wrap}
-@media (max-width:900px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}.team .cto{grid-column:1 / -1;grid-row:auto}}
+@media (max-width:900px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}.team .ag,.team .ag.c4{grid-column:auto}.team .cto{grid-column:1 / -1;grid-row:auto}}
 
 /* 8 · board */
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
@@ -285,9 +286,9 @@ a{color:var(--agent)}
 <!-- 1 · cover -->
 <section class="slide" data-title="Cover">
   <div class="inner cover">
-    <p class="eyebrow rise">Claude Code plugin · v2.0.0 · MIT</p>
+    <p class="eyebrow rise">Claude Code plugin · v2.2.0 · MIT</p>
     <h1 class="wordmark" aria-label="Faber"><span style="--i:0">F</span><span style="--i:1">A</span><span style="--i:2">B</span><span style="--i:3">E</span><span style="--i:4">R</span></h1>
-    <p class="lead rise" style="--d:6">A gated software factory. Nine subagents, twelve commands, ten skills and eight hooks that enforce the rules <b>in code, not in prompts</b>.</p>
+    <p class="lead rise" style="--d:6">A gated software factory. Ten subagents, thirteen commands, ten skills and eight hooks that enforce the rules <b>in code, not in prompts</b>.</p>
     <div class="line rise" style="--d:8" aria-hidden="true">
       <div class="rail"></div>
       <div class="post" style="--i:0"><b>G1</b></div><div class="post" style="--i:1"><b>G2</b></div><div class="post" style="--i:2"><b>G3</b></div>
@@ -318,24 +319,24 @@ a{color:var(--agent)}
   <div class="inner">
     <div class="head"><p class="eyebrow rise">By the numbers</p><h2 class="rise" style="--d:1">What the installer writes into your repository</h2></div>
     <div class="nums rise" style="--d:2">
-      <div><b class="num" data-to="9">9</b><span>subagents</span></div>
-      <div><b class="num" data-to="12">12</b><span>commands</span></div>
+      <div><b class="num" data-to="10">10</b><span>subagents</span></div>
+      <div><b class="num" data-to="13">13</b><span>commands</span></div>
       <div><b class="num" data-to="10">10</b><span>skills</span></div>
       <div><b class="num" data-to="8">8</b><span>hooks</span></div>
       <div><b class="num" data-to="9">9</b><span>gates</span></div>
-      <div><b class="num" data-to="206">206</b><span>test cases</span></div>
+      <div><b class="num" data-to="1411">1411</b><span>test cases</span></div>
     </div>
     <div class="bar-wrap rise" style="--d:4">
-      <p class="muted">The factory’s own rules are tested: 206 cases in five suites, in throwaway sandboxes.</p>
-      <div class="bar" role="img" aria-label="The 206 cases by suite: hooks 82, gate-check 43, monitor 40, requirements 21, sonar 20">
-        <div style="--w:39.81%;--i:0">82</div><div style="--w:20.87%;--i:1">43</div><div style="--w:19.42%;--i:2">40</div><div style="--w:10.19%;--i:3">21</div><div style="--w:9.71%;--i:4">20</div>
+      <p class="muted">The factory’s own rules are tested: 1,411 cases in seven suites, in throwaway sandboxes.</p>
+      <div class="bar" role="img" aria-label="Breakdown of the 1,411 cases: hooks 966, transitions 115, autonomy 117, state 97, single PR 60, interface 35, requirements 21">
+        <div style="--w:68.46%;--i:0">966</div><div style="--w:8.15%;--i:1">115</div><div style="--w:8.29%;--i:2">117</div><div style="--w:6.87%;--i:3">97</div><div style="--w:8.22%;--i:4">116</div>
       </div>
       <ul class="legend">
-        <li><b>82 · hooks</b><code>test-h1-h2.sh</code></li>
-        <li><b>43 · transitions</b><code>test-gate-check.sh</code></li>
-        <li><b>40 · state</b><code>test-monitor.py</code></li>
-        <li><b>21 · requirements</b><code>test-requirements.py</code></li>
-        <li><b>20 · Sonar</b><code>test-sonar-gate.sh</code></li>
+        <li><b>966 · hooks</b><code>test-h1-h2.sh</code></li>
+        <li><b>115 · transitions</b><code>test-gate-check.sh</code></li>
+        <li><b>117 · autonomy</b><code>test-autonomy.sh</code></li>
+        <li><b>97 · state</b><code>test-hooks-state.sh</code></li>
+        <li><b>116 · 3 other suites</b><code>60 single-pr · 35 ui-slop · 21 requirements</code></li>
       </ul>
     </div>
   </div>
@@ -400,7 +401,7 @@ a{color:var(--agent)}
 <!-- 7 · team -->
 <section class="slide" data-title="The team">
   <div class="inner">
-    <div class="head"><p class="eyebrow rise">The team</p><h2 class="rise" style="--d:1">One orchestrator and nine clean-context specialists</h2></div>
+    <div class="head"><p class="eyebrow rise">The team</p><h2 class="rise" style="--d:1">One orchestrator and ten clean-context specialists</h2></div>
     <div class="team">
       <div class="ag cto rise" style="--d:2"><div class="chips"><span class="chip">main session</span></div><h3>CTO</h3><p class="role">The single entry point. Classifies the request, picks the flow, calls the subagents, runs the refinement and drives the gates. Never writes code and never approves a human gate.</p></div>
       <div class="ag rise" style="--d:3"><h3>product-owner</h3><p class="role">The business spec: problem, value, scope, stories and ACs.</p></div>
@@ -409,9 +410,10 @@ a{color:var(--agent)}
       <div class="ag rise" style="--d:6"><h3>qa</h3><p class="role">Testability during the spec. E2E, ACs and regression during validation.</p></div>
       <div class="ag rise" style="--d:7"><h3>devsecops</h3><p class="role">Pipeline, secrets, infra, deploy and static analysis.</p></div>
       <div class="ag rise" style="--d:8"><h3>doc-writer</h3><p class="role">Folds the spec into the canonical base and the CHANGELOG.</p></div>
-      <div class="ag rise" style="--d:9"><div class="chips"><span class="chip cond">conditional</span></div><h3>business-analyst</h3><p class="role">Pulls requirements out of meetings and notes and writes the BRD and PRD.</p></div>
-      <div class="ag rise" style="--d:10"><div class="chips"><span class="chip cond">conditional</span></div><h3>db-guardian</h3><p class="role">Migrations and their impact on the database.</p></div>
-      <div class="ag rise" style="--d:11"><div class="chips"><span class="chip cond">conditional</span></div><h3>product-designer</h3><p class="role">Design decisions and the design system when the UI changes.</p></div>
+      <div class="ag c4 rise" style="--d:9"><div class="chips"><span class="chip cond">conditional</span></div><h3>business-analyst</h3><p class="role">Pulls requirements out of meetings and notes and writes the BRD and PRD.</p></div>
+      <div class="ag c4 rise" style="--d:10"><div class="chips"><span class="chip cond">conditional</span></div><h3>db-guardian</h3><p class="role">Migrations and their impact on the database.</p></div>
+      <div class="ag c4 rise" style="--d:11"><div class="chips"><span class="chip cond">conditional</span></div><h3>product-designer</h3><p class="role">The project’s own visual direction before code, and a score for the finished screen.</p></div>
+      <div class="ag c4 rise" style="--d:12"><div class="chips"><span class="chip cond">conditional</span></div><h3>frontend-developer</h3><p class="role">Builds the screen from design.md and checks it on phone and desktop.</p></div>
     </div>
   </div>
 </section>
@@ -526,11 +528,13 @@ a{color:var(--agent)}
       <div class="rise" style="display:flex;flex-direction:column;gap:12px;min-width:0;--d:3">
         <p><code>/faber:doctor</code> runs the suites and reports what is missing:</p>
         <ul class="suites">
-          <li><span>.claude/hooks/test-h1-h2.sh</span><b>82</b></li>
-          <li><span>faber/scripts/test-gate-check.sh</span><b>43</b></li>
-          <li><span>faber/scripts/test-monitor.py</span><b>40</b></li>
+          <li><span>.claude/hooks/test-h1-h2.sh</span><b>966</b></li>
+          <li><span>faber/scripts/test-gate-check.sh</span><b>115</b></li>
+          <li><span>faber/scripts/test-autonomy.sh</span><b>117</b></li>
+          <li><span>.claude/hooks/test-hooks-state.sh</span><b>97</b></li>
+          <li><span>faber/scripts/test-single-pr.sh</span><b>60</b></li>
+          <li><span>faber/scripts/test-ui-slop-check.sh</span><b>35</b></li>
           <li><span>faber/scripts/test-requirements.py</span><b>21</b></li>
-          <li><span>faber/scripts/test-sonar-gate.sh</span><b>20</b></li>
         </ul>
         <p><a href="https://github.com/uhitlei/faber" target="_blank" rel="noopener">github.com/uhitlei/faber</a></p>
       </div>
@@ -598,10 +602,10 @@ a{color:var(--agent)}
     ['G2','Technical consensus','CTO',0,'Double refinement, CTO × senior-developer: no critical disagreement, risks handled, trade-offs recorded.'],
     ['G3','Developed','gate-check',0,'Lint, build and test green, with the logs in evidence/. Commits follow the convention and the diff is checked against the scope.'],
     ['G4','Code review','CTO',0,'The code-reviewer’s verdict, from a clean context, with no critical blocker. Fixes closed.'],
-    ['G5','Technical validation','CTO',0,'qa ∥ db-guardian ∥ devsecops: E2E when there is UI, ACs, database and static analysis with no new Critical or High.'],
+    ['G5','Technical validation','CTO',0,'qa ∥ db-guardian ∥ devsecops ∥ product-designer: E2E when there is UI, ACs, database and static analysis with no new Critical or High.'],
     ['G6','My review','you',1,'You test in the local environment and answer “TASK-42 validated”.'],
     ['G7','Ready for PR','CTO',0,'Earlier gates ok, branch up to date with the trunk, PR description consolidated.'],
-    ['G8','Merge','you',1,'By hand, on GitHub. No agent merges: hook H1 denies it.'],
+    ['G8','Merge','you',1,'By hand, on GitHub: hook H1 denies an agent’s merge. It is automatic only under a contract you approved.'],
     ['G9','Done','CTO',0,'Derived from the merge: G8 and G9 on the issue, issue closed and branch deleted. No commit after the PR.']
   ];
   const gatesEl=$('#gates'),gst=$('#gstatus');
@@ -709,7 +713,7 @@ a{color:var(--agent)}
       {html:'reading review.md → no critical blocker',on:rd('rev'),wait:650},
       {html:'evidence/ → lint, build, test and e2e present',on:rd('ev'),wait:650},
       {html:'<span class="tag">ok</span>context rebuilt from disk',cls:'ok',wait:500},
-      {html:'resuming at validation: qa ∥ db-guardian ∥ devsecops',cls:'dim'}
+      {html:'resuming at validation: qa ∥ db-guardian ∥ devsecops ∥ product-designer',cls:'dim'}
     ],instant);
   };
 

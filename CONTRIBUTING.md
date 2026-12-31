@@ -53,6 +53,7 @@ bash .claude/hooks/test-hooks-state.sh      # 97 cases: H2 on state.yaml, H4, H5
 bash faber/scripts/test-gate-check.sh       # 115 cases
 bash faber/scripts/test-single-pr.sh        # 60 cases: one PR per task, derived done, closing
 bash faber/scripts/test-autonomy.sh         # 117 cases: autonomy contract, G1 by contract, automatic merge
+bash faber/scripts/test-ui-slop-check.sh    # 35 cases: signs of a generic interface
 bash faber/scripts/test-e2e.sh              # 300 cases: real install, real flow
 python3 faber/scripts/test-requirements.py  # 21 cases
 ```

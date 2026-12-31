@@ -9,7 +9,7 @@
 
 ```yaml
 task: {{TASK-XXX}}
-from_agent: {{product-owner | senior-developer | code-reviewer | qa | devsecops | db-guardian | product-designer | doc-writer}}
+from_agent: {{product-owner | senior-developer | frontend-developer | code-reviewer | qa | devsecops | db-guardian | product-designer | doc-writer}}
 to_agent: cto
 suggested_state: {{a state from §6.2 — a suggestion; the CTO decides}}
 inputs_consumed: [{{spec.md, refinement.md, ...}}]

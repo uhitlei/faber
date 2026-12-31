@@ -102,9 +102,10 @@ bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 bash faber/scripts/test-single-pr.sh | tail -1
 bash faber/scripts/test-autonomy.sh | tail -1
+bash faber/scripts/test-ui-slop-check.sh | tail -1
 ```
 
-All four must report `0 falha(s)`. If any fails, say so with the output — do
+All must report `0 falha(s)`. If any fails, say so with the output — do
 not describe the install as successful.
 
 ## 6. Hand over
@@ -112,7 +113,7 @@ not describe the install as successful.
 Tell the user, in their language:
 
 1. Restart Claude Code (or run `/reload-plugins`) so the 12 `faber-*` commands,
-   9 agents and 9 skills (10 with `--sonar on`) that were just written into `.claude/` are loaded.
+   10 agents and 10 skills (11 with `--sonar on`) that were just written into `.claude/` are loaded.
 2. Run `/faber-init` — the bootstrap that reads the detected context and
    generates specs, architecture and backlog.
 3. Merge the `faber/bootstrap` PR into the integration branch. That merge is

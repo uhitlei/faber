@@ -145,7 +145,7 @@ h1{font:900 clamp(22px,2.4vw,30px)/1 var(--f-display);text-transform:uppercase;l
 .stamp{position:fixed;z-index:20;left:0;top:0;pointer-events:none;background:var(--card);border:2.5px solid var(--deny);border-radius:8px;padding:8px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;max-width:min(360px,90vw)}
 .stamp b{display:block;font:900 26px/1 var(--f-display);text-transform:uppercase;letter-spacing:.02em;color:var(--deny)}
 .stamp span{display:block;margin-top:4px;font:500 13px/1.3 var(--f-mono)}
-.stamp.ask{border-color:var(--amber)} .stamp.ask b{color:var(--human)}
+.stamp.ask{border-color:var(--amber)} .stamp.ask b{color:var(--human)} .stamp.ok{border-color:var(--ok)} .stamp.ok b{color:var(--ok)}
 .fly{position:fixed;z-index:21;left:0;top:0;width:34px;height:12px;margin:-6px 0 0 -17px;background:var(--amber);border:2px solid var(--ink);border-radius:2px;pointer-events:none;opacity:0}
 
 @media (max-width:600px){
@@ -214,6 +214,9 @@ const S=[
  {k:'a',t:'Implementação',s:'/faber-develop · senior-developer',st:'in-development',d:3200,ttl:'Implementação',
   sub:'Só o escopo aprovado. O que é perigoso, os hooks barram em código, não em prompt.',
   log:[L(1100,'deny','DENY','H1 · git push origin main','Bloqueado'),L(2250,'deny','DENY','H2 · write .env (segredo)','Bloqueado')]},
+ {k:'a',t:'Interface',s:'frontend-developer · se há tela',st:'in-development',d:3000,ttl:'Interface com direção própria',
+  sub:'O frontend-developer constrói a partir do <code>design.md</code> e confere a tela no celular e no computador.',
+  log:[L(1400,'ok','OK','evidence/ui-slop.log · exit 0','Tela conferida')]},
  {k:'g',g:3,nm:'lint · build · test',s:'gate-check.sh',pass:1250,st:'developed',d:2000,ttl:'G3 · prova executada',
   sub:'O gate não acredita em “passou”: lê os logs que de fato rodaram em <code>evidence/</code>.',
   log:[L(800,'ok','OK','evidence/test.log · exit 0')]},
@@ -222,8 +225,8 @@ const S=[
   log:[L(1200,'deny','DENY','H5 · handoff cita evidência inexistente','Devolvido')]},
  {k:'g',g:4,nm:'review aprovado',s:'CTO',pass:1000,st:'validation',d:1700,ttl:'G4 · review aprovado',
   sub:'Sem bloqueio crítico, o CTO fecha o gate.',log:[]},
- {k:'par',t:'Validação em paralelo',who:['QA','db-guardian','devsecops'],st:'validation',d:2700,ttl:'Validação em paralelo',
-  sub:'QA, db-guardian e devsecops ao mesmo tempo: E2E, banco e análise estática.',
+ {k:'par',t:'Validação em paralelo',who:['QA','db-guardian','devsecops','designer'],st:'validation',d:2900,ttl:'Validação em paralelo',
+  sub:'QA, db-guardian, devsecops e designer ao mesmo tempo: E2E, banco, análise estática e a tela pronta.',
   log:[L(900,'ok','OK','evidence/e2e.log · 5 condições'),L(1700,'deny','DENY','H2 · edit migration já aplicada','Bloqueado')]},
  {k:'g',g:5,nm:'validação técnica',s:'tudo verde ou exceção formal',pass:1000,st:'validation',d:1700,ttl:'G5 · tudo verde',
   sub:'Ou uma exceção formal, documentada.',log:[]},
@@ -237,14 +240,14 @@ const S=[
  {k:'g',g:7,nm:'PR pronta',s:'/faber-pr',pass:1000,st:'pr-open',d:1900,ttl:'G7 · PR pronta',
   sub:'<code>/faber-pr</code> confere os gates, atualiza a branch com o trunk e abre a PR.',log:[]},
  {k:'h',g:8,nm:'merge',s:'Owner, no GitHub',pass:2100,st:'pr-open',d:2800,ttl:'G8 é seu',
-  sub:'O merge é sempre seu, no GitHub. Nenhum agente consegue fazer merge.',
+  sub:'O merge é seu, no GitHub. O automático só existe com um contrato que você aprovou.',
   log:[L(850,'deny','DENY','H1 · gh pr merge 143','Bloqueado')]},
  {k:'g',g:9,nm:'done',s:'issue fechada · worktree limpo',pass:1000,st:'done',d:2000,ttl:'G9 · done',
   sub:'Issue fechada, worktree apagado. A raposa está inteira.',log:[]},
  {outro:1,d:5600,st:'done',ttl:'Nada avança sem prova.',
   sub:'<code>state.yaml</code> é a fonte da verdade: <code>/faber-resume</code> remonta a sessão a partir do disco.',log:[]}
 ];
-const NS=16, TRAVEL=600, HUMAN=[1,6,8], OUT=S.length-1;
+const NS=17, TRAVEL=600, HUMAN=[1,6,8], OUT=S.length-1;
 let acc=0; S.forEach((s,i)=>{s.i=i;s.t0=acc;acc+=s.d;
   if(s.k){s.gate=!!(s.g&&s.k!=='par');s.go=s.gate?s.pass:TRAVEL;s.done=s.gate?s.pass+450:s.d-180}});
 const TOTAL=acc;
@@ -270,10 +273,10 @@ let G=null, nodes=[], toks=[], hms=[];
 function build(){
   const W=vp.clientWidth,H=vp.clientHeight,o=(W>=760&&W/H>1.05)?'h':'v';
   app.classList.toggle('h',o==='h');app.classList.toggle('v',o==='v');
-  const D=o==='h'?{card:190,gate:150,par:250,gap:64,l3:62,l2:44}:{card:80,gate:120,par:180,gap:44,l3:Math.min(100,(W-60)/3),l2:62,cross:Math.min(300,W-48)};
+  const D=o==='h'?{card:190,gate:150,par:250,gap:64,l4:50,l3:62,l2:44}:{card:80,gate:120,par:180,gap:44,l4:Math.min(84,(W-40)/4),l3:Math.min(100,(W-60)/3),l2:62,cross:Math.min(300,W-48)};
   let cur=0;const st=[];
   for(let n=0;n<NS;n++){const s=S[n+1];const Ln=s.k==='par'?D.par:s.gate?D.gate:D.card;const a=cur+Ln/2;cur+=Ln+D.gap;
-    st.push({a,Ln,ain:s.gate?a-28:a-Ln/2,aout:s.gate?a+28:a+Ln/2,offs:s.k==='par'?(s.who.length===3?[0,-D.l3,D.l3]:[-D.l2,D.l2]):[0]})}
+    st.push({a,Ln,ain:s.gate?a-28:a-Ln/2,aout:s.gate?a+28:a+Ln/2,offs:s.k==='par'?(s.who.length===4?[-D.l4/2,D.l4/2,-D.l4*1.5,D.l4*1.5]:s.who.length===3?[0,-D.l3,D.l3]:[-D.l2,D.l2]):[0]})}
   G={o,D,st,W,H,start:-150,end:cur-D.gap+150};
   const P=(a,c)=>o==='h'?`left:${a}px;top:${c}px`:`left:${c}px;top:${a}px`;
   const XY=(a,c)=>o==='h'?[a,c]:[c,a];
@@ -292,10 +295,10 @@ function build(){
     }
   });
   const denies=EV.filter(e=>e.c==='deny');
-  denies.forEach((e,k)=>{const q=tokAt(e.abs),sq=S[q.n+1],c=sq.k==='par'?(o==='h'?D.l3:D.l3)/2:sq.gate?40:(o==='h'?-58:D.cross/2-2);h+=`<span class="hm${sq.gate?' l':''}" id="hm${k}" style="${P(q.a,c)}"><i>×</i><em>${e.txt.split(' ·')[0]}</em></span>`});
-  h+='<i class="tok" id="t0"></i><i class="tok" id="t1"></i><i class="tok" id="t2"></i>';
+  denies.forEach((e,k)=>{const q=tokAt(e.abs),sq=S[q.n+1],c=sq.k==='par'?(sq.who.length===4?D.l4:D.l3/2):sq.gate?40:(o==='h'?-58:D.cross/2-2);h+=`<span class="hm${sq.gate?' l':''}" id="hm${k}" style="${P(q.a,c)}"><i>×</i><em>${e.txt.split(' ·')[0]}</em></span>`});
+  h+='<i class="tok" id="t0"></i><i class="tok" id="t1"></i><i class="tok" id="t2"></i><i class="tok" id="t3"></i>';
   world.innerHTML=h;
-  nodes=[...Array(NS)].map((_,n)=>$('n'+n));toks=[0,1,2].map(k=>$('t'+k));hms=denies.map((e,k)=>({e,el:$('hm'+k)}));
+  nodes=[...Array(NS)].map((_,n)=>$('n'+n));toks=[0,1,2,3].map(k=>$('t'+k));hms=denies.map((e,k)=>({e,el:$('hm'+k)}));
   last.i=-1;last.key='';
 }
 
@@ -334,7 +337,7 @@ function render(t){
   world.style.transform=`translate(${cam.tx}px,${cam.ty}px) scale(${cam.s})`;
   const rp=$('railp'),len=Math.max(0,tk.a-G.start);
   if(o==='h'){rp.style.width=len+'px'}else{rp.style.height=len+'px'}
-  // vagões (três nas raias paralelas)
+  // vagões (um por raia paralela)
   const n=tk.n,sN=S[n+1],g=G.st[n];
   toks.forEach((el,k)=>{
     let show=k===0,c=0;

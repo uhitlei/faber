@@ -46,3 +46,14 @@
 | Onde | Motivo |
 |---|---|
 | {{... ou "nenhuma"}} | {{ex.: cor de marca de terceiro}} |
+
+## 9. Direção visual
+
+<!-- Escrita pelo product-designer (Skill frontend-craft) na primeira demanda com
+     tela e aprovada no G1. Enquanto tiver {{...}}, o projeto não tem direção. -->
+
+- **Assunto e público:** {{o que é, para quem, onde e como é usado}}
+- **Paleta e papéis:** {{4 a 6 cores, de onde vieram, qual domina}}
+- **Tipografia:** {{famílias, licença, papéis}}
+- **Assinatura:** {{o único gesto memorável}}
+- **Recusas:** {{o que este produto nunca faz}}

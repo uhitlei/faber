@@ -1,5 +1,5 @@
 ---
-description: Fluxo de desenvolvimento pós-G1 — implementação (senior-developer), G3, diff congelado, review de contexto limpo, G4 e validação técnica G5 (QA ∥ db-guardian ∥ devsecops)
+description: Fluxo de desenvolvimento pós-G1 — implementação (senior-developer e, com tela, frontend-developer), G3, diff congelado, review de contexto limpo, G4 e validação técnica G5 (QA ∥ db-guardian ∥ devsecops ∥ product-designer)
 argument-hint: TASK-XXX
 ---
 
@@ -22,6 +22,11 @@ pelos scripts — nunca manual. Trabalhe no worktree da demanda.
    passe `model: "sonnet"` na chamada do Agent; depois de G3 falho (transição a
    `developed` bloqueada) ou review `blocked`, as chamadas seguintes vão com
    `model: "opus"`.
+   **Com tela nova, redesenho ou mudança visual** (`ui_impact: true`): a interface é do
+   `frontend-developer`, com os paths de `spec.md`, `refinement.md` e `design.md`. Há
+   backend → `senior-developer` primeiro (avise no contrato que a tela não é dele) e o
+   `frontend-developer` depois, nunca juntos; só interface → só o `frontend-developer`.
+   Confira que há capturas em `screens/` antes de seguir.
 
 2. **Developed + G3:**
    - `faber/scripts/transition.sh TASK-XXX developed`
@@ -63,6 +68,8 @@ pelos scripts — nunca manual. Trabalhe no worktree da demanda.
    - `qa` (Modo 2): ACs + regressão; E2E via Skill `e2e-runner` quando
      `ui_impact: true` (evidência do comando **direto**, sem pipe);
    - `db-guardian` (Modo 2) se a demanda toca banco;
+   - `product-designer` (Modo 2) se o `frontend-developer` atuou: `spec.md`, `design.md`
+     e os paths de `screens/`. `rejected` em `design-review.md` = G5 vermelho;
    - `devsecops` (Papel 2): Sonar via Skill `sonar-gate` se `FABER_SONAR=on`;
      senão CI da branch: `faber/scripts/evidence.sh TASK-XXX ci-branch -- gh run list --branch feature/TASK-XXX --limit 3`
      e `... ci-run -- gh run view <run-id>`.

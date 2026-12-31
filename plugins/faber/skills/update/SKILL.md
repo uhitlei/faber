@@ -76,8 +76,9 @@ bash .claude/hooks/test-hooks-state.sh | tail -1
 bash faber/scripts/test-gate-check.sh | tail -1
 bash faber/scripts/test-single-pr.sh | tail -1
 bash faber/scripts/test-autonomy.sh | tail -1
+bash faber/scripts/test-ui-slop-check.sh | tail -1
 git diff --stat
 ```
 
-Report what changed, what was preserved, and whether the four suites are green.
+Report what changed, what was preserved, and whether the suites are green.
 Tell the user to restart Claude Code so the updated commands and agents load.

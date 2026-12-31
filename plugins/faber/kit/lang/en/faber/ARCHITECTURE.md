@@ -1,6 +1,6 @@
 # Faber — a software factory with agents · @@FABER_PROJECT@@
 
-> **Kit version:** 2.1.0 · A portable reference architecture, derived from a
+> **Kit version:** 2.2.0 · A portable reference architecture, derived from a
 > factory operated in production and generalised.
 > **This project's configuration:** `faber/config/faber.env`. Human approver:
 > **@@FABER_OWNER_NAME@@** (`@@FABER_OWNER@@`). Trunk: `@@FABER_TRUNK@@` ·
@@ -23,8 +23,8 @@ Development (G1)**, **My Review (G6)** and **Merge (G8)**.
 Implemented with Claude Code's native mechanisms:
 
 - **1 orchestrator (the CTO)** = the main session, governed by `CLAUDE.md`.
-- **9 specialised subagents** (6 in the standard flow + 3 conditional), each with an isolated context, and tools and a model chosen by risk.
-- **9 skills** of operational knowledge (evidence, specs, migrations, the local environment, E2E, the design system, consolidation, discovery, readiness) + sonar-gate (optional module).
+- **10 specialised subagents** (6 in the standard flow + 4 conditional), each with an isolated context, and tools and a model chosen by risk.
+- **10 skills** of operational knowledge (evidence, specs, migrations, the local environment, E2E, the design system, frontend craft, consolidation, discovery, readiness) + sonar-gate (optional module).
 - **13 commands** (`/faber-init`, `/faber-bypass`, `/faber-discovery`, `/faber-task`, `/faber-bug`, `/faber-spike`, `/faber-incident`, `/faber-status`, `/faber-resume`, `/faber-approve`, `/faber-develop`, `/faber-validate`, `/faber-pr`).
 - **8 deterministic hooks** that enforce the inviolable rules in code, parameterised by `faber/config/faber.env`.
 - **GitHub Issues (plus an optional Projects v2 board)** as visible tracking; **files versioned on the demand's branch** as the source of truth; **`@@FABER_SPECS_DIR@@/`** as the canonical destination.
@@ -108,7 +108,7 @@ OWNER ──/faber-task──▶ CTO (main session, Opus)
      ┌── SPECIFICATION ─────────────────────────────────────────────┐
      │ product-owner (Sonnet)      → business spec, stories, ACs     │
      │   ∥ qa (Sonnet)             → testability, scenarios, matrix  │
-     │   ∥ product-designer (Sonnet, if UX/UI) → flows, states, DS   │
+     │   ∥ product-designer (Opus, if UX/UI) → direction, states, DS │
      │ (a technical demand: the CTO or the senior-developer specs it)│
      └──────────────────────────────────────────────────────────────┘
                     ▼
@@ -123,7 +123,8 @@ OWNER ──/faber-task──▶ CTO (main session, Opus)
                     ▼
    ══ GATE G1 · READY FOR DEVELOPMENT ══ (OWNER — an objective DoR)
                     ▼
-     senior-developer (Opus): implements only the approved scope,
+     senior-developer (Opus) → frontend-developer (Opus, if a screen):
+     implement only the approved scope,
      tests, lint/build/test locally → evidence → traceable commits
                     ▼
    ══ GATE G3 · DEVELOPED ══ (gate-check.sh inspects the evidence)
@@ -179,10 +180,10 @@ without stopping; with `step-by-step`, it stops at the end of each command.
 | 3 | `specifying` | Specification | PO (or the CTO/developer if technical) | The flow selected | `spec.md` at the template's level; clear ACs; doubts cleared or escalated |
 | 4 | `refinement` | Specification | CTO + senior-developer (+ devsecops, db-guardian) | The spec is ready | `refinement.md` (A and B, divergences resolved and trade-offs); DevSecOps tasks; `ui_impact` |
 | 5 | `ready-for-dev` | Ready for Dev | **Owner** (G1) | The DoR at 100% (§18) | The approval recorded (`/faber-approve`) |
-| 6 | `in-development` | In Development | senior-developer | G1 approved | The scope implemented; tests; lint + build + test green (logs) |
+| 6 | `in-development` | In Development | senior-developer (+ frontend-developer, if a screen) | G1 approved | The scope implemented; tests; lint + build + test green (logs) |
 | 7 | `developed` | In Development | gate-check.sh | The G3 evidence | The branch pushed |
 | 8 | `code-review` | Review & Validation | code-reviewer + CTO | `developed` + the branch on the remote | An opinion with no critical blocker |
-| 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops | G4 approved + `review.md` | E2E (if UI) + ACs + database + static analysis green |
+| 9 | `validation` | Review & Validation | qa ∥ db-guardian ∥ devsecops ∥ product-designer | G4 approved + `review.md` | E2E (if UI) + ACs + database + static analysis green |
 | 10 | `my-review` | My Review | **Owner** (G6) | G5 green; the environment ready; the script on the issue | "TASK-XXX validated" |
 | 11 | `ready-for-pr` | My Review | CTO (G7) + doc-writer | G6 approved | The branch updated with the trunk; the specs consolidated on the branch itself; the PR description |
 | 12 | `pr-open` | PR Open | **Owner** (G8) | G7 + the documentation consolidated (the doc-writer's handoff after the last entry into `ready-for-pr`, or `doc_sync: not-applicable` with a reason); the PR is born afterwards (`open-pr.sh`) | The merge performed by the Owner on GitHub (a merge commit) |
@@ -246,7 +247,8 @@ documentation is reviewed together with the code.
 |---|---|---|---|
 | **business-analyst** | **Opus** | There are discovery or brainstorm sources, or new business evidence | Evidence, requirements, BRD/PRD, questions and readiness; before the PO (§23) |
 | **db-guardian** | **Opus** | There is data or database impact | The pre-analysis during refinement; at validation: the migration (GRANT/RLS/policy/indexes/integrity), destructiveness, compatibility, rollback, improper exposure |
-| **product-designer** | Sonnet | There is UX/UI impact | Reuse of the design system, flows, interface states, responsiveness, accessibility, semantic tokens |
+| **product-designer** | **Opus** | There is UX/UI impact | Spec: the project's own visual direction, flows, states, reuse of the design system. Validation: a score for the rendered screen, accessibility, tokens; `rejected` = a red G5 |
+| **frontend-developer** | **Opus** | A new screen, a redesign or a visual change | Implements the interface from `design.md`, after the senior-developer; checks the rendered screen on phone and desktop |
 
 ## 9. Roles considered, and where they live
 
@@ -280,6 +282,8 @@ documentation is reviewed together with the code.
 | Merge (G8) | **R/A** | I | — | — | — | — | — | — | — | — |
 | Consolidating the specs (before the PR) | I | A | — | — | — | — | — | — | — | **R** |
 
+Dev = the senior-developer or, for the interface, the frontend-developer. When a screen is validated, the Designer is R for the visual verdict.
+
 \* Consulted only when consensus is not reached in 2 rounds.
 
 ---
@@ -297,7 +301,8 @@ documentation is reviewed together with the code.
 | `local-env` | dev, qa | The disposable local environment; validates the target is local before destroying anything | `FABER_LOCAL_ENV` |
 | `e2e-runner` | qa | E2E execution with the project's patterns, and qualifiable evidence | `FABER_E2E` |
 | `sonar-gate` | devsecops, CTO | Per-demand static analysis (the mirror project) with a Critical ∪ High verdict and a ratchet | `FABER_SONAR` (optional: install.sh --sonar on) |
-| `design-system-check` | designer, reviewer | The hardcoded-colour grep + the manual checklist | `FABER_DESIGN_SYSTEM` |
+| `design-system-check` | designer, frontend, reviewer | The hardcoded-colour grep + the manual checklist | `FABER_DESIGN_SYSTEM` |
+| `frontend-craft` | designer, frontend | Generic interfaces: visual direction, construction, screen review and the `ui-slop-check.sh` detector | core |
 
 Board sync is a script (`board.sh`), not a skill: zero LLM.
 
@@ -361,7 +366,7 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 | `database` | db-guardian **from the refinement onward**; `migration-safe` is mandatory | db-guardian, dev, reviewer |
 | `docs` | Straight to the doc-writer; the only gate is the CTO's review | doc-writer, CTO |
 | `spike` | A timebox at intake; **the output is a mini-ADR**, with no implementation; it may spawn children | CTO, dev |
-| `design` | The designer leads; the developer only at implementation | designer, dev, reviewer |
+| `design` | The designer leads; the frontend-developer only at implementation | designer, frontend, reviewer |
 
 **Fast lane** (`lane: fast`; only `faber/scripts/lane.sh` writes `lane` and `lane_size`). The CTO proposes it with `lane.sh TASK-XXX fast <files> --lines <N>` for a `feature`, a `bug` (with a red `repro`) or a `tech-debt` with no new screen, route, event or API field and no design doubt. The script refuses, writing nothing, above `FABER_FAST_MAX_FILES` files or `FABER_FAST_MAX_LINES` lines, on a risky path (`FABER_FAST_DENY_PATHS` plus the fixed list: `.github/`, `.claude/`, `faber/`, the global specs, secrets, `FABER_PROTECTED_PATHS`, migrations, dependency manifests and lockfiles), with a new file that is not a test, with discovery, or with G1 already decided. Accepted: `lane_size.planned` and G2 `not-applicable`. The flow: a short `spec.md` and a `refinement.md` with analysis A only → `specifying → ready-for-dev` → the Owner's G1 ("fast lane" + size) → the senior-developer on Sonnet (Opus after a failed G3 or a `blocked` review) → G3 → a clean-context Opus review (G4) → the CTO's G5 with script evidence → G6 → G7 → G8. On every destination from `developed` to `pr-open`, `transition.sh` runs `lane.sh check` on the real diff (merge-base with the trunk) and records `lane_size.actual`; over the limit (size, a binary, a submodule, a symlink, risk, a new non-test file, a bug with no test, a git error) → **promoted**: `lane: full`, G1–G5 `pending`, back to `refinement` and on through the full flow, with G1 again. The CTO can also promote with `lane.sh full --reason`. A promoted demand never goes back to `fast`. A commit made after `pr-open` does not go through `lane.sh check` (the Owner's G8 still applies). `FABER_FAST_MAX_FILES=0` turns the lane off. `lane.sh` exits: 0 ok · 1 refused or blocked, nothing written · 2 usage, YAML or git · 3 promoted (from `ready-for-dev` to `pr-open`, already back in `refinement` on its own).
 
@@ -376,7 +381,7 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 | Circular approval | G1/G6/G8 only accept the approver in `_schema.owner`; `gate-check.sh` rejects self-approval; H1 asks for human confirmation on a `gate-set` of those gates |
 | Loss of context | `state.yaml` + `spec.md` + `decisions.md` + the handoffs on disk; `/faber-resume`; H7 |
 | Scope creep | The refinement declares the likely files; the diff is checked against the scope; the reviewer checks the diff against the spec |
-| Agents overwriting each other | Only the senior-developer edits code in `in-development`; each agent writes to its own files |
+| Agents overwriting each other | Only the senior-developer and, after it, the frontend-developer edit code in `in-development`, never together; each agent writes to its own files |
 | A false claim of execution | `evidence.sh` records the real output; the gates inspect the file; E2E only counts with 5 conditions in the same log |
 | Advancing with no evidence | A deterministic `gate-check.sh` on every transition |
 | Redundant files | A fixed naming convention; `spec-sync` is a merge, never duplication |
@@ -389,8 +394,8 @@ Board sync is a script (`board.sh`), not a skill: zero LLM.
 CLAUDE.md                      # The CTO's constitution (lean)
 .claude/
 ├── settings.json              # permissions + the hooks' registration
-├── agents/                    # 9 subagents
-├── skills/                    # 9 skills (+ optional sonar-gate)
+├── agents/                    # 10 subagents
+├── skills/                    # 10 skills (+ optional sonar-gate)
 ├── commands/                  # 13 commands
 └── hooks/                     # H1–H8 + faber_config.py + test-h1-h2.sh
 faber/
@@ -398,7 +403,7 @@ faber/
 ├── config/faber.env           # the configuration (a single source, read by scripts and hooks)
 ├── bootstrap/                 # CONTEXT.md, modes/*.md, PERGUNTAS.md, BACKLOG.md
 ├── templates/                 # state.template.yaml · spec-*.template.md · migration · handoff · PRD/BRD · specs-global/ · requirements/
-├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · the test suites
+├── scripts/                   # gate-check · transition · gate-set · new-task · worktree · evidence · review-diff · diff-scan · lane · board · workflow-unlock · local-env · design-system-check · ui-slop-check · the test suites
 ├── dashboard/                 # (optional: --dashboard on) a local web kanban + telemetry
 └── tasks/
     └── TASK-052/              # travels on the feature branch
@@ -482,11 +487,11 @@ through an environment variable.
 
 ## 20. Context and efficiency strategy
 
-1. **Model by risk:** Opus for the CTO, the developer, the reviewer and db-guardian; Sonnet for the PO, QA, DevSecOps, the designer and the doc-writer; **zero LLM** for the board, the evidence and gate-check. In the fast lane (§14) the senior-developer starts on Sonnet (`model` in the Agent call) and goes back to Opus after a failed G3 or a `blocked` review; H5 records the `model` in `invocations`.
+1. **Model by risk:** Opus for the CTO, both developers, the reviewer, db-guardian and the designer; Sonnet for the PO, QA, DevSecOps and the doc-writer; **zero LLM** for the board, the evidence and gate-check. In the fast lane (§14) the senior-developer starts on Sonnet (`model` in the Agent call) and goes back to Opus after a failed G3 or a `blocked` review; H5 records the `model` in `invocations`.
 2. **Minimum context per invocation:** paths plus quoted excerpts; a lean `CLAUDE.md` pointing at the specs (read by section, by search: Grep or Read with `offset`/`limit`).
 3. **Progressive disclosure:** skills only when triggered.
 4. **Aggressive persistence:** everything to disk immediately; sessions are disposable.
-5. **Real parallelism:** specification (PO ∥ QA ∥ designer) and validation (QA ∥ DB ∥ devsecops).
+5. **Real parallelism:** specification (PO ∥ QA ∥ designer) and validation (QA ∥ DB ∥ devsecops ∥ designer).
 6. **Batched approvals:** a single request per human gate.
 7. **Short conversation, complete disk:** `evidence.sh` prints 1 line on success and, on failure, that line + the last 20 lines (the log stays complete in the file); `review-diff.sh` keeps lockfiles and generated files out of the review diff's body (the `--stat` lists them all); the CTO talks to the Owner in 1 line + a path + the decision (`CLAUDE.md` §4); H8 warns when the conversation passes `FABER_CONTEXT_WARN_TOKENS`.
 
@@ -610,4 +615,4 @@ overwriting a log already recorded in `evidence/`.
 
 > `- <date> · <origin> — <change>`, newest at the top.
 
-- {{YYYY-MM-DD}} · bootstrap — the kit v2.1.0 installed in this project (`/faber-init` fills in §2).
+- {{YYYY-MM-DD}} · bootstrap — the kit v2.2.0 installed in this project (`/faber-init` fills in §2).
